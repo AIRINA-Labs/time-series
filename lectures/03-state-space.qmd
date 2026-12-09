@@ -1,0 +1,76 @@
+---
+title: "3 · State-space models and Kalman filtering"
+subtitle: "The modern framing — ARIMA and more as special cases"
+---
+
+::: {.callout-warning}
+### Status
+Draft outline — full derivation + Kalman code to follow.
+:::
+
+## The framing
+
+A **state-space model** (SSM) factors a time series into an unobserved state that evolves, and observations that depend on the state:
+
+**State equation**: $x_t = F_t x_{t-1} + w_t$, $w_t \sim \mathcal{N}(0, Q_t)$ ("how the hidden state evolves").
+
+**Observation equation**: $y_t = H_t x_t + v_t$, $v_t \sim \mathcal{N}(0, R_t)$ ("what we actually see").
+
+The job: estimate $x_t$ (and future $y_t$) given observations $y_1, \ldots, y_t$.
+
+## Why state-space
+
+- **Universal framing.** ARIMA, exponential smoothing, structural time series, dynamic factor models — all cast as SSMs with different $(F, H, Q, R)$.
+- **Handles missing data trivially.** Just skip the observation equation for missing $t$.
+- **Handles non-stationary, time-varying, and multivariate seamlessly.**
+- **Provides natural uncertainty quantification** via the Kalman filter.
+
+## The Kalman filter
+
+For linear-Gaussian SSMs, the Kalman filter computes the exact Bayesian posterior $p(x_t \mid y_{1:t})$ recursively. Two alternating steps:
+
+**Predict:**
+$$
+\hat{x}_{t \mid t-1} = F \hat{x}_{t-1 \mid t-1}, \qquad P_{t \mid t-1} = F P_{t-1 \mid t-1} F^T + Q.
+$$
+
+**Update** (given observation $y_t$):
+$$
+K_t = P_{t \mid t-1} H^T (H P_{t \mid t-1} H^T + R)^{-1},
+$$
+$$
+\hat{x}_{t \mid t} = \hat{x}_{t \mid t-1} + K_t (y_t - H \hat{x}_{t \mid t-1}), \qquad P_{t \mid t} = (I - K_t H) P_{t \mid t-1}.
+$$
+
+$K_t$ is the **Kalman gain** — how much to trust the new observation vs the prediction.
+
+```python
+from statsmodels.tsa.statespace.structural import UnobservedComponents
+
+mod = UnobservedComponents(y, level="local linear trend", seasonal=12)
+res = mod.fit()
+res.plot_components()
+```
+
+## Classical applications
+
+- **Local-level model**: $x_t = x_{t-1} + w_t$, $y_t = x_t + v_t$. A random walk + noise. Equivalent to exponential smoothing with a specific smoothing constant.
+- **Local linear trend**: adds a velocity state. Equivalent to Holt's method.
+- **Seasonal**: adds a periodic state with $s - 1$ free parameters. Equivalent to Holt-Winters.
+- **Dynamic regression**: time-varying regression coefficients.
+
+ARIMA can be cast as a state-space model too — statsmodels does this under the hood, which is why `SARIMAX` is in the `statespace` submodule.
+
+## Non-linear and non-Gaussian
+
+Real systems rarely satisfy linearity + Gaussianity. Three extensions:
+
+- **Extended Kalman Filter (EKF)**: linearise the dynamics at each step. Classic, but biased for nonlinear systems.
+- **Unscented Kalman Filter (UKF)**: deterministic sampling + weighted mean — better than EKF.
+- **Particle filter**: sample-based, handles anything. Expensive but general.
+
+For deep-learning-based forecasters (Lecture 4), the state-space framing comes back via **Neural State-Space Models** and **Deep Kalman Filters** — active research area.
+
+## Next
+
+→ [Lecture 4 · Modern methods](04-modern-methods.qmd)

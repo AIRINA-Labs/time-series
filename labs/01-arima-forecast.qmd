@@ -1,0 +1,169 @@
+---
+title: "Lab 1 · ARIMA forecast end-to-end"
+subtitle: "Airline passengers: identify → fit → backtest → calibrate"
+---
+
+## Goal
+
+Forecast a classical time series (Box–Jenkins airline-passenger data) end-to-end:
+
+1. **Identify** the series' characteristics (trend, seasonality, stationarity).
+2. **Fit** a SARIMA model.
+3. **Forecast** 24 months ahead with prediction intervals.
+4. **Backtest** with rolling origin.
+5. **Calibrate**: does the 95% interval actually cover 95%?
+
+Runs in ~15 seconds on CPU.
+
+## 1. Setup
+
+```python
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import statsmodels.api as sm
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+```
+
+## 2. Data
+
+Classic Box–Jenkins dataset: monthly international airline passengers, 1949–1960.
+
+```python
+url = "https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline-passengers.csv"
+df = pd.read_csv(url, parse_dates=["Month"], index_col="Month")
+y = df["Passengers"].astype(float)
+y.index.freq = "MS"
+
+y.plot(figsize=(9, 3.5))
+plt.title("International airline passengers (1000s)")
+```
+
+## 3. Identify
+
+Three plots before any model:
+
+```python
+fig, axes = plt.subplots(3, 1, figsize=(9, 7))
+y.plot(ax=axes[0], title="Series")
+sm.graphics.tsa.plot_acf(y, lags=40, ax=axes[1])
+sm.graphics.tsa.plot_pacf(y, lags=40, ax=axes[2], method="ywm")
+plt.tight_layout()
+```
+
+Observations: strong upward trend (non-stationary), seasonal period 12, amplitude grows with level (multiplicative seasonality).
+
+Log-transform to stabilise variance, then difference:
+
+```python
+log_y = np.log(y)
+diff_y = log_y.diff(1).diff(12).dropna()        # non-seasonal then seasonal difference
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 3))
+sm.graphics.tsa.plot_acf(diff_y, lags=40, ax=axes[0])
+sm.graphics.tsa.plot_pacf(diff_y, lags=40, ax=axes[1], method="ywm")
+```
+
+The differenced ACF/PACF suggest a simple SARIMA(0, 1, 1)(0, 1, 1)₁₂ — the Box–Jenkins "airline model".
+
+## 4. Fit
+
+```python
+model = SARIMAX(log_y, order=(0, 1, 1), seasonal_order=(0, 1, 1, 12))
+res = model.fit(disp=False)
+print(res.summary())
+```
+
+Check: significant coefficients, Ljung–Box on residuals (p > 0.05 means residuals look white).
+
+## 5. Forecast with intervals
+
+```python
+h = 24
+forecast = res.get_forecast(steps=h)
+mean = forecast.predicted_mean
+ci = forecast.conf_int(alpha=0.05)          # 95% interval
+
+# Back-transform from log scale
+mean_bt = np.exp(mean)
+ci_bt = np.exp(ci)
+
+fig, ax = plt.subplots(figsize=(10, 4))
+y.plot(ax=ax, label="observed")
+mean_bt.plot(ax=ax, label="forecast", color="C1")
+ax.fill_between(ci_bt.index, ci_bt.iloc[:, 0], ci_bt.iloc[:, 1], alpha=0.2, color="C1")
+ax.legend()
+plt.title(f"SARIMA(0,1,1)(0,1,1)12 — {h}-step forecast with 95% interval")
+```
+
+## 6. Backtest with rolling origin
+
+```python
+from sklearn.metrics import mean_absolute_error
+
+min_train = 60        # 5 years of history before we start validating
+h = 12                # 1-year-ahead forecasts
+
+errors = []
+coverage = []
+for cut in range(min_train, len(log_y) - h):
+    train = log_y.iloc[:cut]
+    test = log_y.iloc[cut:cut + h]
+    m = SARIMAX(train, order=(0, 1, 1), seasonal_order=(0, 1, 1, 12)).fit(disp=False)
+    fc = m.get_forecast(steps=h)
+    mean = np.exp(fc.predicted_mean)
+    ci = np.exp(fc.conf_int(alpha=0.05))
+    actual = np.exp(test)
+    errors.append(mean_absolute_error(actual, mean))
+    inside = ((actual >= ci.iloc[:, 0]) & (actual <= ci.iloc[:, 1])).mean()
+    coverage.append(inside)
+
+mean_mae = np.mean(errors)
+# Naive baseline: predict last value
+baseline_mae = mean_absolute_error(y.iloc[-h:], [y.iloc[-h-1]] * h)
+mase = mean_mae / baseline_mae
+print(f"Mean MAE over backtest: {mean_mae:.2f}")
+print(f"MASE vs naive baseline: {mase:.3f}  (<1 is better than naive)")
+print(f"Mean empirical 95%-interval coverage: {np.mean(coverage):.1%}")
+```
+
+Expected values:
+
+- MASE roughly 0.2 – 0.4 (SARIMA crushes the naive baseline here).
+- 95% empirical coverage: ideally 93–97%. On this dataset, slight under-coverage (~88–92%) is common — intervals are a touch too narrow.
+
+## 7. What a calibration plot looks like
+
+```python
+nominals = [0.5, 0.8, 0.9, 0.95]
+empirical = []
+
+for conf in nominals:
+    cov = []
+    for cut in range(min_train, len(log_y) - h):
+        train = log_y.iloc[:cut]
+        test = log_y.iloc[cut:cut + h]
+        m = SARIMAX(train, order=(0, 1, 1), seasonal_order=(0, 1, 1, 12)).fit(disp=False)
+        ci = np.exp(m.get_forecast(steps=h).conf_int(alpha=1 - conf))
+        actual = np.exp(test)
+        cov.append(((actual >= ci.iloc[:, 0]) & (actual <= ci.iloc[:, 1])).mean())
+    empirical.append(np.mean(cov))
+
+plt.plot([0, 1], [0, 1], "k--", alpha=0.5)
+plt.plot(nominals, empirical, "o-")
+plt.xlabel("Nominal coverage"); plt.ylabel("Empirical coverage")
+plt.title("Interval calibration")
+```
+
+If the points track the diagonal, your intervals are calibrated. Below → overconfident. Above → too wide.
+
+## Try this
+
+- Compare to a **Holt-Winters** fit (`statsmodels.tsa.holtwinters.ExponentialSmoothing`). MASE?
+- Compare to **Prophet** (`from prophet import Prophet`). MASE?
+- Compare to **`pm.auto_arima`**. Does the auto-selected order match the Box–Jenkins "airline" choice?
+- Add a structural break at a known crisis point (e.g., year 1958). Do a sliding-window backtest. Does the model recover faster than expanding-window?
+
+## Next lab (coming soon)
+
+Multi-series retail forecasting with hierarchical reconciliation — the pattern that drives large-scale demand forecasting at scale.

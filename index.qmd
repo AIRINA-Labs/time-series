@@ -1,0 +1,62 @@
+---
+title: "Time Series"
+subtitle: "A course by AIRINA Labs — stationarity to forecasting, honestly"
+author: "AIRINA Labs"
+date: last-modified
+listing:
+  - id: lectures-list
+    contents:
+      - lectures/*.qmd
+    type: table
+    fields: [title, subtitle]
+    sort: "filename"
+    sort-ui: false
+    filter-ui: false
+  - id: labs-list
+    contents:
+      - labs/*.qmd
+    type: table
+    fields: [title, subtitle]
+    sort: "filename"
+    sort-ui: false
+    filter-ui: false
+format:
+  html:
+    toc: false
+    page-layout: full
+---
+
+## What this course is
+
+Time series is where **order matters** — the i.i.d. assumption classical statistics leans on breaks the moment you have observations indexed by time. Autocorrelation, seasonality, non-stationarity, regime changes, concept drift: a time-series analyst spends more time thinking about how the process evolves than about which model to fit.
+
+This course covers the stack honestly: the **classical** family (Box–Jenkins ARIMA — still the workhorse for univariate forecasting), **state-space** models (the modern framing that unifies Kalman filters, structural time series, and modern Bayesian approaches), **modern** methods (Prophet, GARCH for volatility, neural forecasters), and — the lecture tutorials routinely skip — **honest forecast evaluation** (backtesting, prediction intervals, calibration).
+
+## How to use this site
+
+- **Lectures** cover the math and statistical ideas with code snippets to anchor each concept.
+- **Labs** fit real-world series end-to-end (statsmodels), backtest, and evaluate honestly.
+- **Resources** collects canonical references and the modern forecasting ecosystem.
+
+## Lectures
+
+::: {#lectures-list}
+:::
+
+## Labs
+
+::: {#labs-list}
+:::
+
+## Where this fits
+
+One course from the [AIRINA Labs catalogue](https://airina-labs.github.io/courses/). Prerequisites:
+
+- [**Machine Learning**](https://airina-labs.github.io/machine-learning/) — supervised-learning fundamentals
+- [**Numerical Analysis with Python**](https://airina-labs.github.io/numerical-analysis-python/) — numerical stability for recursions
+
+Natural follow-ups:
+
+- [**Bayesian Statistics**](https://airina-labs.github.io/bayesian-statistics/) — Bayesian structural time series
+- [**Deep Learning**](https://airina-labs.github.io/deep-learning/) — N-BEATS, TFT, PatchTST for long-horizon forecasting
+- [**MLOps**](https://airina-labs.github.io/mlops/) — drift detection on forecasts is a monitoring specialty

@@ -1,0 +1,95 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "Time Series — AIRINA Labs"
+  description: "A course by AIRINA Labs on time series analysis and forecasting. Stationarity, ARIMA, state-space, GARCH, modern methods, honest evaluation — with statsmodels labs."
+  site-url: https://airina-labs.github.io/time-series/
+  repo-url: https://github.com/AIRINA-Labs/time-series
+  repo-actions: [edit, issue]
+  reader-mode: true
+  back-to-top-navigation: true
+  page-navigation: true
+  bread-crumbs: true
+
+  navbar:
+    background: primary
+    foreground: light
+    search: true
+    left:
+      - text: "Overview"
+        href: index.qmd
+      - text: "Lectures"
+        menu:
+          - lectures/01-the-ts-problem.qmd
+          - lectures/02-arima.qmd
+          - lectures/03-state-space.qmd
+          - lectures/04-modern-methods.qmd
+          - lectures/05-evaluation.qmd
+      - text: "Labs"
+        menu:
+          - labs/01-arima-forecast.qmd
+      - text: "Resources"
+        href: resources.qmd
+      - text: "About"
+        href: about.qmd
+    right:
+      - text: "Catalogue"
+        href: https://airina-labs.github.io/courses/
+      - text: "AIRINA Labs"
+        href: https://airina-labs.github.io/AIRINA-Labs/
+      - icon: github
+        href: https://github.com/AIRINA-Labs/time-series
+        aria-label: GitHub
+
+  sidebar:
+    style: docked
+    collapse-level: 2
+    contents:
+      - text: "Overview"
+        href: index.qmd
+      - section: "Lectures"
+        contents:
+          - lectures/01-the-ts-problem.qmd
+          - lectures/02-arima.qmd
+          - lectures/03-state-space.qmd
+          - lectures/04-modern-methods.qmd
+          - lectures/05-evaluation.qmd
+      - section: "Labs"
+        contents:
+          - labs/01-arima-forecast.qmd
+      - text: "Resources"
+        href: resources.qmd
+      - text: "About"
+        href: about.qmd
+
+  page-footer:
+    background: light
+    left: "Time Series — a course by AIRINA Labs. Open-access, CC BY 4.0."
+    right:
+      - text: "Catalogue"
+        href: https://airina-labs.github.io/courses/
+      - icon: github
+        href: https://github.com/AIRINA-Labs/time-series
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    css: assets/styles.css
+    toc: true
+    toc-depth: 3
+    toc-title: "On this page"
+    code-copy: true
+    code-overflow: wrap
+    code-tools: true
+    smooth-scroll: true
+    anchor-sections: true
+    html-math-method: katex
+
+execute:
+  freeze: auto
+  echo: true
+  warning: false

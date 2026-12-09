@@ -1,0 +1,57 @@
+---
+title: "Resources"
+---
+
+## Canonical textbooks
+
+- **Hyndman & Athanasopoulos, *Forecasting: Principles and Practice* (3rd ed.).** Free: <https://otexts.com/fpp3/>. The modern practitioner's textbook. R-based, but concepts translate.
+- **Box, Jenkins, Reinsel, Ljung, *Time Series Analysis: Forecasting and Control*.** The reference for ARIMA. Classical.
+- **Shumway & Stoffer, *Time Series Analysis and Its Applications*.** Balanced theory + applications.
+- **Durbin & Koopman, *Time Series Analysis by State Space Methods*.** For state-space in depth.
+- **Hamilton, *Time Series Analysis*.** For the econometric angle.
+
+## Modern papers
+
+- Taylor & Letham (2018), *Forecasting at Scale* (Prophet).
+- Oreshkin et al. (2019), *N-BEATS*.
+- Lim et al. (2019), *Temporal Fusion Transformer*.
+- Nie et al. (2023), *PatchTST*.
+- Hyndman & Taylor (2024), *Prophet: comparison of forecasting accuracy across benchmarks*.
+- Garza et al. (2024), *TimeGPT-1*.
+
+## Python stack
+
+| Package | Role |
+|---|---|
+| `statsmodels` | ARIMA, SARIMAX, state-space, exponential smoothing, VAR — the classical statistical stack |
+| `pandas` | Time-indexed data, resampling, rolling windows |
+| `pmdarima` | `auto_arima` for model selection |
+| `prophet` | Facebook Prophet |
+| `arch` | GARCH, ARCH |
+| `darts` | Unified forecasting API; classical + neural |
+| `neuralforecast` | N-BEATS, NHITS, TFT, PatchTST in PyTorch Lightning |
+| `sktime` | scikit-learn-style forecasting API |
+
+Starter stack: `pandas + statsmodels + pmdarima + arch` covers 90% of univariate work. Reach for `darts` or `neuralforecast` when you have many series or need neural methods.
+
+## Related AIRINA courses
+
+- [Machine Learning](https://airina-labs.github.io/machine-learning/) — foundations
+- [Deep Learning](https://airina-labs.github.io/deep-learning/) — N-BEATS, TFT, PatchTST backbone
+- [Bayesian Statistics](https://airina-labs.github.io/bayesian-statistics/) — Bayesian structural time series
+- [MLOps](https://airina-labs.github.io/mlops/) — forecast drift monitoring
+
+## Classical datasets
+
+- **M3 / M4 / M5 competitions** — standard benchmarks for forecasting methods. Huge, open.
+- **UCR Time Series Classification Archive** — <https://www.cs.ucr.edu/~eamonn/time_series_data_2018/>
+- **FRED** — macroeconomic series from the Fed. <https://fred.stlouisfed.org/>
+- **Kaggle time-series competitions** — practical, often messy.
+
+## Suggested exercise sequence
+
+1. Reproduce Lab 1 on a different Box–Jenkins series (e.g., Beer production). Report MASE vs naive.
+2. Compare SARIMA, Holt-Winters, Prophet on the same series. Write up which won and why.
+3. Fit GARCH(1,1) on S&P 500 daily returns. Plot the time-varying volatility. Compare to a 30-day rolling std.
+4. Train N-BEATS on the airline series via `darts`. Compare to SARIMA. Does the neural method help on a short series?
+5. Build a hierarchical reconciliation pipeline for the Australian tourism dataset — region-level + total.

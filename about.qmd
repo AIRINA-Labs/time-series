@@ -1,0 +1,53 @@
+---
+title: "About this course"
+---
+
+## Scope and audience
+
+An upper-undergraduate / graduate / professional course on **Time Series Analysis and Forecasting**, delivered open-access by [AIRINA Labs](https://airina-labs.github.io/AIRINA-Labs/).
+
+## Prerequisites
+
+| Topic | Level needed |
+|---|---|
+| Statistics | Standard inference, likelihood, hypothesis testing |
+| Probability | Expectations, variances, basic distributions |
+| Linear algebra | Vectors, matrices — Kalman filter needs it |
+| Python | pandas + numpy fluent |
+
+## Software
+
+```bash
+pip install numpy pandas matplotlib statsmodels scikit-learn
+# Optional:
+pip install pmdarima prophet arch darts
+```
+
+Core labs use only numpy / pandas / statsmodels — no heavy deps.
+
+## Why statsmodels (not just scikit-learn)
+
+scikit-learn's time-series support is thin — no ARIMA, no state-space, no proper validation splits. statsmodels has the full classical statistical stack: ARIMA, SARIMAX, VAR, state-space, unobserved components, cointegration. It is the right tool for Lectures 2–3.
+
+For modern neural methods, we point to `darts` and native PyTorch (see [DL course](https://airina-labs.github.io/deep-learning/)).
+
+## Licence
+
+- Content: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Code: MIT
+
+## Citation
+
+```bibtex
+@misc{airina2026ts,
+  title        = {Time Series},
+  author       = {{AIRINA Labs}},
+  year         = {2026},
+  howpublished = {\url{https://airina-labs.github.io/time-series/}}
+}
+```
+
+## Related
+
+- Sister sites: [ML](https://airina-labs.github.io/machine-learning/) · [DL](https://airina-labs.github.io/deep-learning/) · [NLP](https://airina-labs.github.io/nlp/) · [RL](https://airina-labs.github.io/reinforcement-learning/) · [Bayesian Statistics](https://airina-labs.github.io/bayesian-statistics/) · [MLOps](https://airina-labs.github.io/mlops/) · [TDA](https://airina-labs.github.io/tda/) · [Linear Algebra with Julia](https://airina-labs.github.io/linear-algebra-julia/) · [Numerical Analysis with Python](https://airina-labs.github.io/numerical-analysis-python/)
+- [Time Series PDF notes (FR + EN)](https://airina-labs.github.io/courses/applied/series-temporelles/)

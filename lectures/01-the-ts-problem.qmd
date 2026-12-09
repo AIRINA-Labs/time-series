@@ -1,0 +1,87 @@
+---
+title: "1 · The time-series problem"
+subtitle: "Stationarity, autocorrelation, decomposition — the three objects to understand first"
+---
+
+## Why i.i.d. breaks
+
+Classical statistics assumes observations are independent, identically distributed draws from some distribution. A time series $\{y_t\}_{t=1}^T$ violates this on both counts:
+
+- **Independence**: $y_t$ and $y_{t-1}$ are usually correlated. Today's temperature predicts tomorrow's.
+- **Identical distribution**: the distribution often changes over time. Retail sales in December aren't drawn from the same distribution as July.
+
+Forecasting without accounting for either of these fails silently — you'll get optimistic in-sample accuracy and disappointing out-of-sample performance.
+
+## Stationarity
+
+A time series is **strictly stationary** if its full joint distribution is invariant to shifts in time. **Weakly stationary** (what we usually mean): constant mean, constant variance, and autocovariances $\text{Cov}(y_t, y_{t+k})$ that depend only on the lag $k$, not on $t$.
+
+Most real series are not stationary. Three common reasons:
+
+- **Trend**: the mean increases or decreases over time (GDP, population, inflation).
+- **Seasonality**: deterministic cycles (monthly sales, daily temperature).
+- **Stochastic non-stationarity**: a random walk, where variance grows unboundedly.
+
+The ARIMA family handles the first and third via **differencing** (model $\Delta y_t = y_t - y_{t-1}$ instead of $y_t$); the SARIMA extension handles the second via seasonal differencing.
+
+Test for stationarity with the **Augmented Dickey-Fuller** test:
+
+```python
+from statsmodels.tsa.stattools import adfuller
+result = adfuller(y, regression="c")      # constant, no trend
+print(f"ADF statistic: {result[0]:.3f}, p-value: {result[1]:.3f}")
+```
+
+Low p-value ⇒ reject unit root ⇒ series is (probably) stationary. Note: ADF has notorious power problems against trend-stationary alternatives; pair it with the **KPSS** test, which reverses the null.
+
+## Autocorrelation
+
+The autocorrelation function (ACF) at lag $k$:
+$$
+\rho(k) = \frac{\text{Cov}(y_t, y_{t-k})}{\text{Var}(y_t)}.
+$$
+
+**Partial autocorrelation** (PACF) at lag $k$: the correlation between $y_t$ and $y_{t-k}$ *after* controlling for intermediate lags $y_{t-1}, \ldots, y_{t-k+1}$. PACF captures direct dependence.
+
+```python
+import statsmodels.api as sm
+import matplotlib.pyplot as plt
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3))
+sm.graphics.tsa.plot_acf(y, lags=40, ax=ax1)
+sm.graphics.tsa.plot_pacf(y, lags=40, ax=ax2, method="ywm")
+```
+
+The ACF and PACF shapes are your main tool for **identifying** which ARIMA order $(p, d, q)$ to fit — covered next lecture.
+
+## Decomposition
+
+Classical additive decomposition:
+$$
+y_t = \text{Trend}_t + \text{Season}_t + \text{Residual}_t.
+$$
+
+Multiplicative if the seasonal amplitude grows with the level: $y_t = \text{Trend}_t \cdot \text{Season}_t \cdot \text{Residual}_t$.
+
+Fast first-look diagnostic:
+
+```python
+from statsmodels.tsa.seasonal import STL
+res = STL(y, period=12).fit()
+res.plot()
+```
+
+STL (Seasonal-Trend-Loess) handles irregular series better than classical decomposition. Use it as your default.
+
+## What to do before fitting anything
+
+1. Plot the series. Look for obvious trends, breaks, outliers.
+2. Plot ACF and PACF. Does the autocorrelation decay? Is there a seasonal spike?
+3. Test for stationarity (ADF + KPSS).
+4. Decompose (STL). Does the residual look white?
+
+If step 3 says "non-stationary", difference until it isn't; count the number of differences needed (that's your $d$). If step 4 shows strong seasonality, prepare to use SARIMA (seasonal ARIMA) or a season-aware state-space model.
+
+## Next
+
+→ [Lecture 2 · ARIMA family](02-arima.qmd)

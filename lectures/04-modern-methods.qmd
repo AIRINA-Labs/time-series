@@ -1,0 +1,97 @@
+---
+title: "4 · Modern methods"
+subtitle: "Prophet, GARCH, N-BEATS, PatchTST — when to reach for which"
+---
+
+::: {.callout-warning}
+### Status
+Draft outline — expanding each section.
+:::
+
+## The landscape in 2026
+
+Classical methods (ARIMA, state-space) still beat neural forecasters on short series. Neural methods win when you have **many related series** (retail SKUs, sensor networks, traffic across routes) and can share information across them. Classical methods win when you have **one series and need interpretable uncertainty**.
+
+## Prophet (Facebook, 2017)
+
+A structural model: $y_t = g(t) + s(t) + h(t) + \varepsilon_t$ with trend, seasonality, holidays. Automatic changepoint detection on the trend.
+
+Strengths: handles missing data; robust to outliers; fits in seconds; interpretable components.
+
+Weaknesses: not probabilistic enough for high-stakes work; mixed empirical results vs ARIMA in benchmarks (see Hyndman & Taylor on this).
+
+Pedagogical: Prophet is the right first thing to try on an unfamiliar business series. Benchmark against SARIMA.
+
+```python
+from prophet import Prophet
+df = pd.DataFrame({"ds": timestamps, "y": y})
+m = Prophet()
+m.fit(df)
+future = m.make_future_dataframe(periods=30)
+forecast = m.predict(future)
+m.plot(forecast)
+```
+
+## GARCH (for volatility)
+
+Financial returns have **volatility clustering** — large moves cluster together — that ARIMA on the mean cannot capture. GARCH($p, q$) models the conditional variance directly:
+$$
+\sigma_t^2 = \omega + \sum_{i=1}^p \alpha_i \varepsilon_{t-i}^2 + \sum_{j=1}^q \beta_j \sigma_{t-j}^2.
+$$
+
+GARCH(1, 1) — one past squared innovation, one past variance — fits almost all equity returns adequately. Essential for risk / VaR / option pricing.
+
+```python
+from arch import arch_model
+am = arch_model(returns, vol="GARCH", p=1, q=1)
+res = am.fit(disp="off")
+```
+
+## N-BEATS (ICLR 2020)
+
+The first neural forecaster to convincingly beat classical methods on standard benchmarks (M3, M4). Fully-connected residual blocks; each block learns a trend or seasonality component.
+
+Key insight: **no recurrence, no attention** — pure MLPs structured for interpretable decomposition.
+
+## Temporal Fusion Transformer (Lim et al. 2019)
+
+Transformer-based, handles multiple related series with static + dynamic covariates. The modern go-to when you have >100 series and auxiliary features.
+
+## PatchTST (ICLR 2023)
+
+Treats the time series as a sequence of **patches** (chunks of consecutive values), applies a vanilla transformer. Current SOTA on many long-horizon forecasting benchmarks.
+
+Code via the `darts` or `neuralforecast` libraries:
+
+```python
+# via darts
+from darts import TimeSeries
+from darts.models import TFTModel, NBEATSModel
+
+ts = TimeSeries.from_values(y)
+model = NBEATSModel(input_chunk_length=24, output_chunk_length=12, n_epochs=50)
+model.fit(ts)
+forecast = model.predict(12)
+```
+
+## Which to pick, decision tree
+
+```
+Is it a single series?
+├── Yes:
+│   ├── Need interpretability + confidence intervals → SARIMA or state-space
+│   ├── Need "something that works" quickly → Prophet
+│   └── Financial return (volatility matters) → GARCH on top of ARIMA on mean
+└── No (many related series):
+    ├── <100 series → Still try SARIMA per series, pool via hierarchical model
+    ├── 100 – 10k series → N-BEATS or TFT
+    └── >10k series + want SOTA → PatchTST or foundation-model forecasters
+```
+
+## LLM-based forecasters (bleeding edge, 2024+)
+
+TimeGPT, Chronos (Amazon), Moirai (Salesforce), TimeLLM — pretrained foundation models for forecasting, zero-shot. Early results suggest they work surprisingly well on unfamiliar series. Still fragile for production.
+
+## Next
+
+→ [Lecture 5 · Forecast evaluation](05-evaluation.qmd)

@@ -1,0 +1,95 @@
+---
+title: "2 · ARIMA family"
+subtitle: "AR, MA, differencing — and the Box–Jenkins recipe"
+---
+
+## The building blocks
+
+### Autoregressive (AR)
+
+An AR($p$) model regresses the current value on its own past:
+$$
+y_t = c + \phi_1 y_{t-1} + \phi_2 y_{t-2} + \cdots + \phi_p y_{t-p} + \varepsilon_t,
+$$
+with $\varepsilon_t$ white noise. Stationarity requires the roots of the characteristic polynomial $1 - \phi_1 z - \cdots - \phi_p z^p$ to lie outside the unit circle. For AR(1), this reduces to $|\phi_1| < 1$.
+
+### Moving Average (MA)
+
+An MA($q$) model regresses the current value on past *shocks*:
+$$
+y_t = c + \varepsilon_t + \theta_1 \varepsilon_{t-1} + \cdots + \theta_q \varepsilon_{t-q}.
+$$
+
+Not the same as a moving-average smoother — don't let the name mislead you. MA models are always stationary; invertibility is the condition for identifying unique parameters.
+
+### Integrated (I)
+
+The **differencing** operator $\Delta y_t = y_t - y_{t-1}$. If $\Delta y_t$ is stationary but $y_t$ isn't, we say $y_t$ is integrated of order 1, written I(1). A random walk is I(1).
+
+## ARIMA$(p, d, q)$
+
+Difference the series $d$ times, then fit ARMA$(p, q)$ to the result:
+$$
+\Phi(L) (1 - L)^d y_t = c + \Theta(L) \varepsilon_t.
+$$
+
+Modern software fits this directly from the original series. You specify $(p, d, q)$; the fitter handles the algebra.
+
+```python
+from statsmodels.tsa.arima.model import ARIMA
+
+model = ARIMA(y, order=(2, 1, 1))     # ARIMA(2, 1, 1)
+fit = model.fit()
+print(fit.summary())
+```
+
+## SARIMA$(p, d, q)(P, D, Q)_s$
+
+Add seasonal AR, differencing, and MA components at seasonal lag $s$. For monthly data with yearly seasonality, $s = 12$.
+
+```python
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+model = SARIMAX(y, order=(1, 1, 1), seasonal_order=(1, 1, 1, 12))
+fit = model.fit(disp=False)
+```
+
+## The Box–Jenkins identification recipe
+
+The classical recipe for picking $(p, d, q)$:
+
+1. **Transform** to stabilise variance (log if the series is multiplicative).
+2. **Difference** until stationary (ADF, KPSS).
+3. **Inspect ACF and PACF** of the differenced series:
+   - PACF cuts off at lag $p$, ACF decays slowly → AR($p$)
+   - ACF cuts off at lag $q$, PACF decays slowly → MA($q$)
+   - Both decay slowly → ARMA, try $(1, 1)$ first
+4. **Fit** candidate models, compare by AIC / BIC.
+5. **Diagnose residuals**: they should be white noise (flat ACF, no significant portmanteau test).
+
+This recipe predates software. In practice: fit a reasonable range of $(p, d, q)$, pick by AIC, verify residuals.
+
+## auto.arima and pmdarima
+
+For production use, `pmdarima.auto_arima` searches the $(p, d, q, P, D, Q)$ grid with information-criterion stopping rules:
+
+```python
+import pmdarima as pm
+fit = pm.auto_arima(y, seasonal=True, m=12, stepwise=True, suppress_warnings=True)
+print(fit.summary())
+```
+
+**Caveat**: automatic search can pick overfit models on short series. For high-stakes forecasts, hand-tune and validate with holdout.
+
+## When ARIMA is not enough
+
+- **Multivariate**: VAR, VECM, state-space.
+- **Volatility clustering** (financial returns): ARCH / GARCH (Lecture 4).
+- **Nonlinear dynamics**: regime-switching, threshold models, neural methods.
+- **Very long memory** (Hurst > 0.5): fractional differencing.
+
+For the univariate forecasting problems most practitioners meet, SARIMA fit well is a very strong baseline. Anyone claiming a neural model beats it should show the comparison explicitly.
+
+## Next
+
+→ [Lecture 3 · State-space models and Kalman filtering](03-state-space.qmd)
