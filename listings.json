@@ -1,0 +1,13 @@
+[
+  {
+    "listing": "/index.html",
+    "items": [
+      "/lectures/01-the-ts-problem.html",
+      "/lectures/02-arima.html",
+      "/lectures/03-state-space.html",
+      "/lectures/04-modern-methods.html",
+      "/lectures/05-evaluation.html",
+      "/labs/01-arima-forecast.html"
+    ]
+  }
+]

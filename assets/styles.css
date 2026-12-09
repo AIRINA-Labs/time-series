@@ -1,0 +1,33 @@
+/* AIRINA Labs — Time Series course site · brand touches on cosmo */
+
+:root {
+  --airina-forest: #2D6A4F;
+  --airina-orange: #C97A1F;
+  --airina-cream:  #F2EBD3;
+  --ts-steel:      #4A5B6B;
+  --ts-sunset:     #E8763A;
+}
+
+.navbar.bg-primary, .navbar-dark.bg-primary {
+  background-color: var(--ts-steel) !important;
+}
+
+.quarto-section-identifier { display: none; }
+h2 {
+  border-left: 3px solid var(--ts-sunset);
+  padding-left: 0.6rem;
+  margin-top: 2.2rem;
+}
+
+.callout-note     { border-left-color: var(--ts-steel); }
+.callout-warning  { border-left-color: var(--ts-sunset); }
+.callout-important{ border-left-color: var(--airina-orange); }
+.callout-tip      { border-left-color: var(--airina-forest); }
+
+#TOC a.active, #TOC a:hover { color: var(--ts-sunset); }
+.code-copy-button:hover { color: var(--ts-sunset); }
+
+.page-footer {
+  background: var(--airina-cream) !important;
+  font-family: system-ui, -apple-system, sans-serif;
+}
