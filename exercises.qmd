@@ -1,0 +1,329 @@
+---
+title: "Exercises"
+subtitle: "A 12-item bank across the 5 lectures and the ARIMA forecast lab. Click *Random exercise* to draw one."
+author: "AIRINA Labs"
+date: last-modified
+---
+
+The exercises are graded **easy** / **medium** / **hard** and tagged by lecture. Solutions sit behind an expandable *Show solution* fold — try to write yours down first. Items marked **open** have no single correct answer; a satisfactory response is graded on the quality of the argument, not a numeric match.
+
+::: {.exercise-controls}
+<button id="exercise-shuffle" class="btn btn-primary">🎲 Random exercise</button>
+<button id="exercise-show-all" class="btn btn-outline-secondary">Show all</button>
+<span id="exercise-count"></span>
+:::
+
+## The bank
+
+::: {.exercise-card}
+
+**Exercise 01** · *Lecture 1 — The TS problem · medium · definition*
+
+Define weak (covariance) stationarity for a time series $\{X_t\}$. Why is stationarity important for most classical time-series methods?
+
+<details>
+<summary>Show solution</summary>
+
+A time series $\{X_t\}$ is **weakly stationary** if:
+1. $\mathbb{E}[X_t] = \mu$ is constant in $t$.
+2. $\operatorname{Var}(X_t) = \sigma^2 < \infty$ is constant in $t$.
+3. $\operatorname{Cov}(X_t, X_{t+h}) = \gamma(h)$ depends only on the lag $h$, not on $t$.
+
+(Strong stationarity additionally requires the entire joint distribution to be time-translation invariant; weak stationarity is almost always what's used in practice.)
+
+**Why it matters.** ARMA / ARIMA / state-space models assume the data-generating process has constant statistical properties over the fitting window. Non-stationary data has shifting mean or variance; a linear model fit on it extrapolates wildly, and parameter estimates have no asymptotic justification. Differencing (the "I" in ARIMA) turns many non-stationary series into stationary ones before fitting. Modern deep-learning methods (N-BEATS, TFT) relax this by learning the drift directly, but even they benefit from standardisation.
+
+**Visual check.** Plot the rolling mean and rolling variance over time. If either drifts systematically, the series isn't stationary.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 02** · *Lecture 1 — The TS problem · medium · diagnostic*
+
+What does the ACF (autocorrelation function) of a time series tell you? Contrast the signatures of (a) pure white noise, (b) AR(1), (c) MA(1).
+
+<details>
+<summary>Show solution</summary>
+
+The **ACF** $\rho(h) = \operatorname{Corr}(X_t, X_{t+h})$ measures linear dependence between the series and its lagged copy.
+
+(a) **White noise.** $\rho(h) = 0$ for all $h \ne 0$ (in population; sample ACF is near-zero within $\pm 2/\sqrt{n}$ confidence bands). If your residuals look like this, your model captured the signal.
+
+(b) **AR(1) with $|\phi| < 1$.** $\rho(h) = \phi^h$. Exponential decay. A large positive $\phi$ gives a slowly decaying ACF; a negative $\phi$ gives oscillating decay (alternating signs).
+
+(c) **MA(1).** $\rho(1) = \theta/(1+\theta^2)$, and $\rho(h) = 0$ for $h \ge 2$. One spike at lag 1, zero thereafter — "cut-off" pattern.
+
+**Pedagogical pair.** ACF alone can't distinguish AR and MA with similar first-lag correlations; the **PACF** (partial ACF) resolves this: PACF of AR($p$) cuts off at lag $p$; PACF of MA($q$) decays. The joint ACF-vs-PACF pattern is the classical Box-Jenkins order-identification rule.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 03** · *Lecture 2 — ARIMA · medium · model*
+
+An ARIMA($p, d, q$) model has three parameters. State what each controls, and write out the ARIMA(1, 1, 1) model equation.
+
+<details>
+<summary>Show solution</summary>
+
+- $p$: number of **autoregressive** lags. Controls how much past values influence the present directly.
+- $d$: order of **differencing**. $d = 1$ means model the first differences $Y_t = X_t - X_{t-1}$; $d = 2$ means second differences. Removes polynomial trends.
+- $q$: number of **moving-average** lags. Controls how much past *errors* influence the present.
+
+**ARIMA(1, 1, 1).** Let $\nabla X_t = X_t - X_{t-1}$. The model:
+$$
+\nabla X_t = \phi_1 \nabla X_{t-1} + \varepsilon_t + \theta_1 \varepsilon_{t-1},
+$$
+where $\varepsilon_t \sim \text{WN}(0, \sigma^2)$. One AR term on the differenced series, one MA term, plus the differencing.
+
+**Interpretation.** ARIMA(0,1,0) is a random walk. ARIMA(0,1,1) is an exponentially-smoothed level (Holt-Winters relative). ARIMA(1,0,0) is just AR(1) — no differencing, so assumes the raw series is stationary. The "I" is a *data transformation*, not an architectural choice.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 04** · *Lecture 2 — ARIMA · medium · practice*
+
+Your time series has a clear upward linear trend. You apply first differencing and the resulting series is stationary. Explain what first differencing does mathematically, and name one situation where second differencing is needed.
+
+<details>
+<summary>Show solution</summary>
+
+**First differencing.** Define $\nabla X_t = X_t - X_{t-1}$. If $X_t = a + bt + \varepsilon_t$ (linear trend + noise), then $\nabla X_t = b + \nabla \varepsilon_t$ — a constant plus white noise if $\varepsilon_t$ was already stationary. First differencing removes polynomial trends of degree $\le 1$.
+
+**When second differencing.** If $X_t = a + bt + ct^2 + \varepsilon_t$ (quadratic trend), $\nabla X_t = b + 2ct + c + \nabla \varepsilon_t$ — still has a linear trend $2ct$! Second differencing $\nabla^2 X_t$ kills the quadratic. Rule: differencing of order $d$ removes polynomial trends up to degree $d$.
+
+**Signs of over-differencing.** Over-differencing introduces MA structure in the residuals (negative autocorrelation at lag 1). If a first difference looks stationary, don't difference twice; use the ARMA(p, q) part of the model for finer structure instead.
+
+**Alternative to differencing.** If the trend is deterministic (truly $a + bt$), fit a regression with time as a feature and model the residuals. If the trend is stochastic (random walk), differencing is the right move — regression on $t$ fits noise.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 05** · *Lecture 3 — State space · medium · formulation*
+
+Write the general linear state-space form of a time series model. Explain each component and name one benefit over ARIMA.
+
+<details>
+<summary>Show solution</summary>
+
+**State-space model.**
+
+Observation equation: $y_t = H_t \alpha_t + \varepsilon_t$ with $\varepsilon_t \sim \mathcal{N}(0, R_t)$.
+
+State equation: $\alpha_t = T_t \alpha_{t-1} + \eta_t$ with $\eta_t \sim \mathcal{N}(0, Q_t)$.
+
+- $y_t \in \mathbb{R}^p$: observed data.
+- $\alpha_t \in \mathbb{R}^m$: unobserved state.
+- $H_t$: observation matrix (projects state to observation).
+- $T_t$: state transition matrix.
+- $R_t, Q_t$: covariance matrices (observation noise, state noise).
+
+ARIMA can be written as a state-space model; the state is the AR-latent-shocks vector.
+
+**Benefits over ARIMA:**
+1. **Missing data handled naturally** — just skip the observation update at missing timesteps; the state evolves on its own.
+2. **Time-varying coefficients** — $T_t, H_t$ can depend on $t$; harder to express in ARIMA.
+3. **Direct modeling of unobserved components** — level, trend, seasonality each as a state variable; interpretable decomposition without having to invert ARIMA coefficients.
+4. **Multivariate extension is natural** — matrix forms generalise without rewriting the model.
+
+**Inference.** The Kalman filter computes $p(\alpha_t | y_{1:t})$ in closed form for linear Gaussian models; for non-linear/non-Gaussian, use particle filters or EKF/UKF. Statsmodels (`sm.tsa.UnobservedComponents`) and `pykalman` are standard Python libraries.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 06** · *Lecture 3 — State space · hard · kalman*
+
+What problem does the Kalman filter solve? Write the two main update equations (predict step and update step) at a high level.
+
+<details>
+<summary>Show solution</summary>
+
+**Problem.** Given a linear Gaussian state-space model and observations $y_1, \ldots, y_t$, compute the posterior $p(\alpha_t | y_{1:t})$ — specifically its mean and covariance — recursively, without storing all past data.
+
+**Predict step** (use $t-1$ posterior to predict $t$):
+$$
+\hat\alpha_{t|t-1} = T_t \hat\alpha_{t-1|t-1}, \qquad P_{t|t-1} = T_t P_{t-1|t-1} T_t^\top + Q_t.
+$$
+
+**Update step** (incorporate observation $y_t$):
+$$
+K_t = P_{t|t-1} H_t^\top (H_t P_{t|t-1} H_t^\top + R_t)^{-1},
+$$
+$$
+\hat\alpha_{t|t} = \hat\alpha_{t|t-1} + K_t (y_t - H_t \hat\alpha_{t|t-1}), \qquad P_{t|t} = (I - K_t H_t) P_{t|t-1}.
+$$
+
+**Interpretation.**
+- $K_t$ is the **Kalman gain**: how much we trust the new observation vs the prior. When $R_t$ is small (observation precise), $K_t \to H_t^{-1}$ — trust the observation. When $R_t$ is large, $K_t \to 0$ — stick with the prediction.
+- The update is a weighted mean, with weights reflecting precision ratios.
+
+**Why it's exact.** Linear Gaussian models have conjugate updates; the posterior stays Gaussian at every step, parameterised by $(\hat\alpha_{t|t}, P_{t|t})$. For non-Gaussian / non-linear models, you need approximations (EKF, UKF, particle filters).
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 07** · *Lecture 4 — Modern methods · medium · comparison*
+
+Prophet (Taylor & Letham 2018) is a popular forecasting library. In three sentences each, state (a) what Prophet does well, and (b) when it fails.
+
+<details>
+<summary>Show solution</summary>
+
+**(a) What Prophet does well.** It's an additive model with trend + seasonality + holiday components, fit via Stan. The main strengths: usable out-of-the-box for daily business data with yearly/weekly seasonality; handles missing data and outliers gracefully; produces interpretable component plots (trend, seasonal effects, holiday effects) rather than a black-box prediction. For "I have daily sales and need a forecast by Friday," it's unbeatable in time-to-first-result.
+
+**(b) When it fails.** Prophet's trend model is piecewise-linear with knots — it struggles with smooth non-linear trends, strong auto-correlation at short lags, and series where the seasonality pattern itself drifts (e.g., Covid-era shopping patterns). It assumes additive (sometimes multiplicative) seasonal components; interacting seasonalities (daily × weekly × yearly in e-commerce) require careful configuration. It also under-performs classical ARIMA / ETS on univariate series with strong ARMA structure — simple models with careful parameter tuning beat it on clean time series.
+
+**Rule of thumb.** Prophet wins on business / operational forecasting at daily granularity with messy real-world artefacts. For high-frequency data, financial time series, or anything where the seasonality is subtle — reach for state-space models (statsmodels, `pykalman`) or deep methods (N-BEATS, TFT).
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 08** · *Lecture 4 — Modern methods · medium · deep*
+
+Name three deep-learning approaches to time-series forecasting and one practical limitation of each.
+
+<details>
+<summary>Show solution</summary>
+
+1. **N-BEATS / N-HiTS** (Oreshkin et al. 2020, Challu et al. 2023). Residual blocks projecting onto learnable basis functions; strong on medium-sample univariate forecasting. **Limitation.** Trained on single-series: needs enough historical points per series; small-sample series require meta-learning / transfer tricks.
+2. **Temporal Fusion Transformer** (TFT; Lim et al. 2019). Attention over past and known future covariates; handles categorical static features, known future inputs (promotions), and quantile outputs. **Limitation.** Training complexity is high for many series; inference latency can block real-time use unless distilled.
+3. **State-space + neural** hybrids (DeepState, Gaussian-process-structured RNNs, diffusion time-series models). Combine classical structure with learned representations. **Limitation.** Often don't beat Prophet or N-BEATS on standard benchmarks; the engineering overhead outweighs the gains for most practical forecasting.
+
+**Honest overview (2024-2026).** For most business forecasting, classical methods + careful validation win. Deep methods shine for: (a) *very many series* with shared patterns (retail across thousands of SKUs — hierarchical pooling), (b) *multi-horizon with external covariates* (energy load with weather, calendar, holidays), (c) *long sequences* where attention's quadratic cost is tolerable. For a single time series with 500 observations: statsmodels ARIMA will almost always match or beat.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 09** · *Lecture 5 — Evaluation · medium · validation*
+
+Why can't you use a random train/test split on time-series data? What's the right alternative?
+
+<details>
+<summary>Show solution</summary>
+
+**The problem.** Random split means the model sees timestamps $t_1, t_7, t_3, t_{10}$ in training and must predict $t_2, t_4, t_5$ in test. But the model implicitly uses *information from the future* when learning — a future spike correlates with past values that the model has access to, so learning the "wrong direction" is penalty-free. Test performance is artificially inflated; it does not estimate the out-of-sample forecasting error that production will face.
+
+**The right split: walk-forward (expanding or rolling window).**
+
+- **Expanding window.** Train on $t_1, \ldots, t_k$; test on $t_{k+1}, \ldots, t_{k+h}$ (forecast horizon $h$). Then train on $t_1, \ldots, t_{k+h}$; test on $t_{k+h+1}, \ldots, t_{k+2h}$. Average test error over windows.
+- **Rolling window.** Fixed-size training window slides forward; test window follows. Preferred when the data-generating process might drift over time (long-ago data is less relevant).
+
+**Expanding is usually the right default** unless you have a strong prior that early history is uninformative. `statsmodels.tsa.model_selection.TimeSeriesSplit` and `sktime.forecasting.model_selection.ExpandingWindowSplitter` are the standard Python tools.
+
+**Common forecasting bug.** Shuffled k-fold CV for "time-series classification" (e.g., does an EEG window contain seizure onset) — technically different task, same sin. If the windows are drawn from the same recordings, leakage is severe. Use group k-fold at recording level, then temporal split within each.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 10** · *Lecture 5 — Evaluation · medium · metrics*
+
+MAPE (Mean Absolute Percentage Error) is a common forecasting metric. Name three failure modes of MAPE and recommend a better metric.
+
+<details>
+<summary>Show solution</summary>
+
+$\text{MAPE} = \frac{1}{n} \sum_t |y_t - \hat y_t| / |y_t|$.
+
+**Failure modes:**
+1. **Undefined at zero.** If $y_t = 0$, MAPE is infinite. For series that can be zero (e.g., daily sales of niche SKUs with zero-days), MAPE is simply not computable.
+2. **Asymmetric penalty.** Under-forecasting (e.g., $\hat y = 50$, $y = 100$) gives APE = 50%. Over-forecasting (e.g., $\hat y = 150$, $y = 100$) gives APE = 50%. Mathematically symmetric — but a 100% under-forecast ($\hat y = 0$, $y = 100$) gives APE = 100%, while a 100% over-forecast ($\hat y = 200$, $y = 100$) also gives 100%. However, you can never have an APE > 100% from under-forecasting, but APE can grow arbitrarily from over-forecasting. Net: MAPE favors under-forecasting.
+3. **Scale-unaware for small values.** APE is huge when $y$ is near zero even if the absolute error is tiny.
+
+**Better metrics:**
+- **sMAPE** (symmetric MAPE): $\text{sMAPE} = \frac{1}{n} \sum_t |y_t - \hat y_t| / (|y_t| + |\hat y_t|)/2$. Fixes asymmetry; still problematic at zero.
+- **MASE** (Mean Absolute Scaled Error; Hyndman & Koehler 2006): $\text{MASE} = \frac{\text{MAE}}{\text{MAE of naive forecast}}$. Scale-free, well-defined at zero, interpretable ($< 1$ beats naive). Current recommended default for forecasting benchmarks.
+- **RMSE** or **MAE on log(y+1)** — for strictly positive series with multiplicative structure.
+
+**Rule.** Use MASE as the primary metric and report RMSE as secondary. Never use MAPE alone.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 11** · *Lecture 5 — Evaluation · hard · backtesting*
+
+Name four pitfalls in backtesting a forecasting model, especially in finance.
+
+<details>
+<summary>Show solution</summary>
+
+1. **Look-ahead bias.** A feature uses information from the future. Example: computing "normalised price" by dividing by the series mean — if the mean is over the entire history, each training point implicitly knows the future mean. Fix: strict point-in-time features; `expanding().mean().shift(1)` in pandas.
+2. **Survivorship bias.** The data only includes entities that still exist. Example: backtesting a stock-picking model on the S&P 500 constituents *as of today* — not as of the training date. The entities that failed are missing from the data; the model inherits a positive bias. Fix: use a point-in-time universe.
+3. **Overfitting via multiple-comparisons.** You try 100 feature configurations; the best one has MAPE 3% lower than the baseline. Statistical significance disappears when you correct for the 100 tries (Bonferroni, deflated Sharpe ratio for financial strategies). Fix: pre-register hypotheses, or use a formal multiple-testing correction.
+4. **Backtest-to-production performance gap.** Backtest assumes you could trade at observed prices with no market impact; real trading moves prices. Transaction costs and slippage eat the edge. Fix: realistic cost model, implementation shortfall, and ideally live paper-trading before capital deployment.
+
+**Bonus fifth pitfall.** Non-stationarity across the backtest window. A strategy that worked 2000-2010 may fail 2020-2024 because market microstructure changed. Backtest multiple regimes; regime-specific validation is essential for anything non-trivial.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 12** · *Lab 1 — ARIMA forecast · medium · tuning*
+
+In the ARIMA forecast lab, `auto_arima` from `pmdarima` selected ARIMA(2, 1, 1) on your series. You forecast 30 steps ahead and the confidence intervals balloon rapidly. Why, and what can you do?
+
+<details>
+<summary>Show solution</summary>
+
+**Why the CIs balloon.** ARIMA forecast variance accumulates with horizon: $\operatorname{Var}(\hat y_{t+h}) \to \infty$ as $h \to \infty$ for integrated series (because of the random-walk component from differencing). For ARIMA(p, 1, q), the CI widens roughly like $\sigma \sqrt{h}$ for small $h$ and faster for longer horizons as the AR component contributes. This is a *correct* property — long-horizon forecasts genuinely are uncertain — not a bug to fix.
+
+**What to do:**
+1. **Shorter horizons where business decisions happen.** If your product needs 1-week-ahead forecasts, don't optimize or display 30-week-ahead predictions. The CI is honest; respect it.
+2. **External information.** If you have known-future covariates (holidays, planned marketing, weather forecasts), move to SARIMAX or TFT — the covariates reduce the growing uncertainty by replacing noise with observed structure.
+3. **Ensembles or hierarchical forecasts.** Average multiple competing models; often the combined point forecast has narrower intervals than any single one. Hierarchical forecasting (forecast at multiple aggregation levels, reconcile) stabilises long-horizon trends.
+4. **Probabilistic framing.** If you need distributions, not point forecasts, embrace the wide CI: "there is 50% probability of being in [X, Y] 30 steps ahead." Decision-makers can plan for uncertainty; they can't plan for a point forecast that pretends to be certain.
+
+**What NOT to do.** Shrink CIs artificially by using a model with lower in-sample residual variance — that's overfitting the historical noise, and the honest out-of-sample variance will still be wide. The uncertainty is in the data, not in the model specification.
+
+</details>
+:::
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const cards = Array.from(document.querySelectorAll('.exercise-card'));
+  const shuffleBtn = document.getElementById('exercise-shuffle');
+  const showAllBtn = document.getElementById('exercise-show-all');
+  const counter = document.getElementById('exercise-count');
+  let lastIdx = -1;
+
+  function showAll() {
+    cards.forEach(c => c.style.display = '');
+    counter.textContent = `Showing all ${cards.length}`;
+  }
+  function showRandom() {
+    if (cards.length === 0) return;
+    let idx;
+    do { idx = Math.floor(Math.random() * cards.length); }
+    while (cards.length > 1 && idx === lastIdx);
+    lastIdx = idx;
+    cards.forEach((c, i) => c.style.display = (i === idx) ? '' : 'none');
+    counter.textContent = `Exercise ${idx + 1} of ${cards.length}`;
+    cards[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  shuffleBtn.addEventListener('click', showRandom);
+  showAllBtn.addEventListener('click', showAll);
+  showAll();
+});
+</script>
+
+Return to the [course home](index.qmd).

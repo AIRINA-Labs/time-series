@@ -60,3 +60,15 @@ Natural follow-ups:
 - [**Bayesian Statistics**](https://airina-labs.github.io/bayesian-statistics/) — Bayesian structural time series
 - [**Deep Learning**](https://airina-labs.github.io/deep-learning/) — N-BEATS, TFT, PatchTST for long-horizon forecasting
 - [**MLOps**](https://airina-labs.github.io/mlops/) — drift detection on forecasts is a monitoring specialty
+
+## Take this course home
+
+::: {.download-panel}
+
+**Repository.** <https://github.com/AIRINA-Labs/time-series> — source for every lecture, lab, and figure. Licensed CC BY 4.0; remix freely with attribution.
+
+**Full archive (.zip).** [`time-series-main.zip`](https://github.com/AIRINA-Labs/time-series/archive/refs/heads/main.zip) — the complete course tree as a snapshot; read offline or fork locally.
+
+**Fix a bug / suggest a change.** Open an [issue](https://github.com/AIRINA-Labs/time-series/issues/new), or click *Edit this page* in the top-right of any lecture to send a pull request.
+
+:::

@@ -13,3 +13,5 @@ Thumbs.db
 data/
 *.csv
 *.parquet
+
+**/*.quarto_ipynb
