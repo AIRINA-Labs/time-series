@@ -60,648 +60,13 @@
     ]
   },
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About this course",
-    "section": "",
-    "text": "An upper-undergraduate / graduate / professional course on Time Series Analysis and Forecasting, delivered open-access by AIRINA Labs.",
+    "objectID": "index.html#take-this-course-home",
+    "href": "index.html#take-this-course-home",
+    "title": "Time Series",
+    "section": "Take this course home",
+    "text": "Take this course home\n\nRepository. https://github.com/AIRINA-Labs/time-series — source for every lecture, lab, and figure. Licensed CC BY 4.0; remix freely with attribution.\nFull archive (.zip). time-series-main.zip — the complete course tree as a snapshot; read offline or fork locally.\nFix a bug / suggest a change. Open an issue, or click Edit this page in the top-right of any lecture to send a pull request.",
     "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#scope-and-audience",
-    "href": "about.html#scope-and-audience",
-    "title": "About this course",
-    "section": "",
-    "text": "An upper-undergraduate / graduate / professional course on Time Series Analysis and Forecasting, delivered open-access by AIRINA Labs.",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#prerequisites",
-    "href": "about.html#prerequisites",
-    "title": "About this course",
-    "section": "Prerequisites",
-    "text": "Prerequisites\n\n\n\nTopic\nLevel needed\n\n\n\n\nStatistics\nStandard inference, likelihood, hypothesis testing\n\n\nProbability\nExpectations, variances, basic distributions\n\n\nLinear algebra\nVectors, matrices — Kalman filter needs it\n\n\nPython\npandas + numpy fluent",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#software",
-    "href": "about.html#software",
-    "title": "About this course",
-    "section": "Software",
-    "text": "Software\npip install numpy pandas matplotlib statsmodels scikit-learn\n# Optional:\npip install pmdarima prophet arch darts\nCore labs use only numpy / pandas / statsmodels — no heavy deps.",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#why-statsmodels-not-just-scikit-learn",
-    "href": "about.html#why-statsmodels-not-just-scikit-learn",
-    "title": "About this course",
-    "section": "Why statsmodels (not just scikit-learn)",
-    "text": "Why statsmodels (not just scikit-learn)\nscikit-learn’s time-series support is thin — no ARIMA, no state-space, no proper validation splits. statsmodels has the full classical statistical stack: ARIMA, SARIMAX, VAR, state-space, unobserved components, cointegration. It is the right tool for Lectures 2–3.\nFor modern neural methods, we point to darts and native PyTorch (see DL course).",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#licence",
-    "href": "about.html#licence",
-    "title": "About this course",
-    "section": "Licence",
-    "text": "Licence\n\nContent: CC BY 4.0\nCode: MIT",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#citation",
-    "href": "about.html#citation",
-    "title": "About this course",
-    "section": "Citation",
-    "text": "Citation\n@misc{airina2026ts,\n  title        = {Time Series},\n  author       = {{AIRINA Labs}},\n  year         = {2026},\n  howpublished = {\\url{https://airina-labs.github.io/time-series/}}\n}",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#related",
-    "href": "about.html#related",
-    "title": "About this course",
-    "section": "Related",
-    "text": "Related\n\nSister sites: ML · DL · NLP · RL · Bayesian Statistics · MLOps · TDA · Linear Algebra with Julia · Numerical Analysis with Python\nTime Series PDF notes (FR + EN)",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html",
-    "href": "lectures/05-evaluation.html",
-    "title": "5 · Forecast evaluation",
-    "section": "",
-    "text": "WarningStatus\n\n\n\nDraft outline — expanding with reliability-diagram example.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Forecast evaluation"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#the-one-rule",
-    "href": "lectures/05-evaluation.html#the-one-rule",
-    "title": "5 · Forecast evaluation",
-    "section": "The one rule",
-    "text": "The one rule\nNever shuffle a time series. Random splits leak the future into the past. Every validation strategy for time series preserves temporal order.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Forecast evaluation"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#backtesting-with-rolling-origin",
-    "href": "lectures/05-evaluation.html#backtesting-with-rolling-origin",
-    "title": "5 · Forecast evaluation",
-    "section": "Backtesting with rolling origin",
-    "text": "Backtesting with rolling origin\nThree valid validation schemes:\n\nFixed holdout\nSimple train / test split by time. The test set is the final slice of the series. Fine for a first-pass evaluation, but you get one test set, one number.\n\n\nExpanding-window (growing train set)\n\nTrain on y_{1:T_0}, forecast h steps ahead, measure.\nExtend: train on y_{1:T_0 + 1}, forecast h steps, measure.\nRepeat to the end of the series.\n\nAverages T - T_0 - h + 1 forecast errors — far more statistically informative than a single split.\nfrom sklearn.model_selection import TimeSeriesSplit\ntscv = TimeSeriesSplit(n_splits=5, test_size=12)\nfor train_idx, test_idx in tscv.split(y):\n    ...\n\n\nSliding-window (fixed-size train set)\nSame as expanding, but drop the oldest observations each step. Use when old data is no longer representative (regime changes, concept drift).",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Forecast evaluation"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#metrics-that-actually-measure-what-you-care-about",
-    "href": "lectures/05-evaluation.html#metrics-that-actually-measure-what-you-care-about",
-    "title": "5 · Forecast evaluation",
-    "section": "Metrics that actually measure what you care about",
-    "text": "Metrics that actually measure what you care about\n\n\n\n\n\n\n\n\nMetric\nFormula\nWhen\n\n\n\n\nMAE\n\\frac{1}{h}\\sum |y_t - \\hat{y}_t|\nRobust, intuitive, scale-dependent\n\n\nRMSE\n\\sqrt{\\frac{1}{h}\\sum (y_t - \\hat{y}_t)^2}\nPenalises big errors, scale-dependent\n\n\nMAPE\n\\frac{100}{h}\\sum \\frac{|y_t - \\hat{y}_t|}{|y_t|}\nScale-free, but breaks on y_t = 0\n\n\nSMAPE\n\\frac{100}{h}\\sum \\frac{|y_t - \\hat{y}_t|}{(|y_t| + |\\hat{y}_t|)/2}\nBounded, handles zeros\n\n\nMASE\nMAE scaled by in-sample naive-forecast MAE\nScale-free, no divide-by-zero, portable across series\n\n\n\nMASE (Mean Absolute Scaled Error, Hyndman 2006) is the recommended default for cross-series comparison. Interpretation: MASE &lt; 1 means your forecast beats a naive baseline; MASE &gt; 1 means you’re worse than doing nothing.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Forecast evaluation"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#interval-calibration-the-under-reported-metric",
-    "href": "lectures/05-evaluation.html#interval-calibration-the-under-reported-metric",
-    "title": "5 · Forecast evaluation",
-    "section": "Interval calibration (the under-reported metric)",
-    "text": "Interval calibration (the under-reported metric)\nPoint forecasts are half the story. Prediction intervals matter equally — for risk management, capacity planning, honest reporting.\nA 95% prediction interval should contain the actual observed value 95% of the time (over many backtest folds). Measure this: compute the empirical coverage rate; compare to the nominal level.\ninside = ((y_test &gt;= lower) & (y_test &lt;= upper)).mean()\nprint(f\"Nominal: 95%, empirical: {inside:.1%}\")\nA well-calibrated 95% interval has empirical coverage 94–96%. Under-coverage means over-confident intervals (too narrow). Over-coverage means under-confident (too wide; forecasts are “useless but honest”).\nMost published forecasts don’t report this. Yours should.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Forecast evaluation"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#the-naive-baselines-you-must-beat",
-    "href": "lectures/05-evaluation.html#the-naive-baselines-you-must-beat",
-    "title": "5 · Forecast evaluation",
-    "section": "The naive baselines you must beat",
-    "text": "The naive baselines you must beat\nBefore claiming victory with any model:\n\nNaive: \\hat{y}_{t+h} = y_t.\nSeasonal naive: \\hat{y}_{t+h} = y_{t+h-s} for seasonal period s.\nMean forecast: \\hat{y}_{t+h} = \\bar{y}.\nDrift forecast: naive plus a linear extrapolation.\n\nIf your SARIMA / Prophet / N-BEATS doesn’t beat all four on MAE or MASE, something is wrong — probably the training data isn’t representative, or you’re overfitting.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Forecast evaluation"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#the-honest-checklist",
-    "href": "lectures/05-evaluation.html#the-honest-checklist",
-    "title": "5 · Forecast evaluation",
-    "section": "The honest checklist",
-    "text": "The honest checklist\n\nTime-ordered split (expanding or sliding window).\nMultiple backtest folds (not a single train/test).\nReport MAE + MASE (and relative to a naive baseline).\nReport prediction-interval empirical coverage.\nReport runtime — some neural models don’t justify their complexity in production.\nShow a residuals plot — if they aren’t white noise, model is misspecified.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Forecast evaluation"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#return",
-    "href": "lectures/05-evaluation.html#return",
-    "title": "5 · Forecast evaluation",
-    "section": "Return",
-    "text": "Return\nTo course home · or try Lab 1 · ARIMA forecast end-to-end",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Forecast evaluation"
-    ]
-  },
-  {
-    "objectID": "lectures/01-the-ts-problem.html",
-    "href": "lectures/01-the-ts-problem.html",
-    "title": "1 · The time-series problem",
-    "section": "",
-    "text": "Classical statistics assumes observations are independent, identically distributed draws from some distribution. A time series \\{y_t\\}_{t=1}^T violates this on both counts:\n\nIndependence: y_t and y_{t-1} are usually correlated. Today’s temperature predicts tomorrow’s.\nIdentical distribution: the distribution often changes over time. Retail sales in December aren’t drawn from the same distribution as July.\n\nForecasting without accounting for either of these fails silently — you’ll get optimistic in-sample accuracy and disappointing out-of-sample performance.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · The time-series problem"
-    ]
-  },
-  {
-    "objectID": "lectures/01-the-ts-problem.html#why-i.i.d.-breaks",
-    "href": "lectures/01-the-ts-problem.html#why-i.i.d.-breaks",
-    "title": "1 · The time-series problem",
-    "section": "",
-    "text": "Classical statistics assumes observations are independent, identically distributed draws from some distribution. A time series \\{y_t\\}_{t=1}^T violates this on both counts:\n\nIndependence: y_t and y_{t-1} are usually correlated. Today’s temperature predicts tomorrow’s.\nIdentical distribution: the distribution often changes over time. Retail sales in December aren’t drawn from the same distribution as July.\n\nForecasting without accounting for either of these fails silently — you’ll get optimistic in-sample accuracy and disappointing out-of-sample performance.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · The time-series problem"
-    ]
-  },
-  {
-    "objectID": "lectures/01-the-ts-problem.html#stationarity",
-    "href": "lectures/01-the-ts-problem.html#stationarity",
-    "title": "1 · The time-series problem",
-    "section": "Stationarity",
-    "text": "Stationarity\nA time series is strictly stationary if its full joint distribution is invariant to shifts in time. Weakly stationary (what we usually mean): constant mean, constant variance, and autocovariances \\text{Cov}(y_t, y_{t+k}) that depend only on the lag k, not on t.\nMost real series are not stationary. Three common reasons:\n\nTrend: the mean increases or decreases over time (GDP, population, inflation).\nSeasonality: deterministic cycles (monthly sales, daily temperature).\nStochastic non-stationarity: a random walk, where variance grows unboundedly.\n\nThe ARIMA family handles the first and third via differencing (model \\Delta y_t = y_t - y_{t-1} instead of y_t); the SARIMA extension handles the second via seasonal differencing.\nTest for stationarity with the Augmented Dickey-Fuller test:\nfrom statsmodels.tsa.stattools import adfuller\nresult = adfuller(y, regression=\"c\")      # constant, no trend\nprint(f\"ADF statistic: {result[0]:.3f}, p-value: {result[1]:.3f}\")\nLow p-value ⇒ reject unit root ⇒ series is (probably) stationary. Note: ADF has notorious power problems against trend-stationary alternatives; pair it with the KPSS test, which reverses the null.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · The time-series problem"
-    ]
-  },
-  {
-    "objectID": "lectures/01-the-ts-problem.html#autocorrelation",
-    "href": "lectures/01-the-ts-problem.html#autocorrelation",
-    "title": "1 · The time-series problem",
-    "section": "Autocorrelation",
-    "text": "Autocorrelation\nThe autocorrelation function (ACF) at lag k: \n\\rho(k) = \\frac{\\text{Cov}(y_t, y_{t-k})}{\\text{Var}(y_t)}.\n\nPartial autocorrelation (PACF) at lag k: the correlation between y_t and y_{t-k} after controlling for intermediate lags y_{t-1}, \\ldots, y_{t-k+1}. PACF captures direct dependence.\nimport statsmodels.api as sm\nimport matplotlib.pyplot as plt\n\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3))\nsm.graphics.tsa.plot_acf(y, lags=40, ax=ax1)\nsm.graphics.tsa.plot_pacf(y, lags=40, ax=ax2, method=\"ywm\")\nThe ACF and PACF shapes are your main tool for identifying which ARIMA order (p, d, q) to fit — covered next lecture.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · The time-series problem"
-    ]
-  },
-  {
-    "objectID": "lectures/01-the-ts-problem.html#decomposition",
-    "href": "lectures/01-the-ts-problem.html#decomposition",
-    "title": "1 · The time-series problem",
-    "section": "Decomposition",
-    "text": "Decomposition\nClassical additive decomposition: \ny_t = \\text{Trend}_t + \\text{Season}_t + \\text{Residual}_t.\n\nMultiplicative if the seasonal amplitude grows with the level: y_t = \\text{Trend}_t \\cdot \\text{Season}_t \\cdot \\text{Residual}_t.\nFast first-look diagnostic:\nfrom statsmodels.tsa.seasonal import STL\nres = STL(y, period=12).fit()\nres.plot()\nSTL (Seasonal-Trend-Loess) handles irregular series better than classical decomposition. Use it as your default.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · The time-series problem"
-    ]
-  },
-  {
-    "objectID": "lectures/01-the-ts-problem.html#what-to-do-before-fitting-anything",
-    "href": "lectures/01-the-ts-problem.html#what-to-do-before-fitting-anything",
-    "title": "1 · The time-series problem",
-    "section": "What to do before fitting anything",
-    "text": "What to do before fitting anything\n\nPlot the series. Look for obvious trends, breaks, outliers.\nPlot ACF and PACF. Does the autocorrelation decay? Is there a seasonal spike?\nTest for stationarity (ADF + KPSS).\nDecompose (STL). Does the residual look white?\n\nIf step 3 says “non-stationary”, difference until it isn’t; count the number of differences needed (that’s your d). If step 4 shows strong seasonality, prepare to use SARIMA (seasonal ARIMA) or a season-aware state-space model.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · The time-series problem"
-    ]
-  },
-  {
-    "objectID": "lectures/01-the-ts-problem.html#next",
-    "href": "lectures/01-the-ts-problem.html#next",
-    "title": "1 · The time-series problem",
-    "section": "Next",
-    "text": "Next\n→ Lecture 2 · ARIMA family",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · The time-series problem"
-    ]
-  },
-  {
-    "objectID": "lectures/03-state-space.html",
-    "href": "lectures/03-state-space.html",
-    "title": "3 · State-space models and Kalman filtering",
-    "section": "",
-    "text": "WarningStatus\n\n\n\nDraft outline — full derivation + Kalman code to follow.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · State-space models and Kalman filtering"
-    ]
-  },
-  {
-    "objectID": "lectures/03-state-space.html#the-framing",
-    "href": "lectures/03-state-space.html#the-framing",
-    "title": "3 · State-space models and Kalman filtering",
-    "section": "The framing",
-    "text": "The framing\nA state-space model (SSM) factors a time series into an unobserved state that evolves, and observations that depend on the state:\nState equation: x_t = F_t x_{t-1} + w_t, w_t \\sim \\mathcal{N}(0, Q_t) (“how the hidden state evolves”).\nObservation equation: y_t = H_t x_t + v_t, v_t \\sim \\mathcal{N}(0, R_t) (“what we actually see”).\nThe job: estimate x_t (and future y_t) given observations y_1, \\ldots, y_t.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · State-space models and Kalman filtering"
-    ]
-  },
-  {
-    "objectID": "lectures/03-state-space.html#why-state-space",
-    "href": "lectures/03-state-space.html#why-state-space",
-    "title": "3 · State-space models and Kalman filtering",
-    "section": "Why state-space",
-    "text": "Why state-space\n\nUniversal framing. ARIMA, exponential smoothing, structural time series, dynamic factor models — all cast as SSMs with different (F, H, Q, R).\nHandles missing data trivially. Just skip the observation equation for missing t.\nHandles non-stationary, time-varying, and multivariate seamlessly.\nProvides natural uncertainty quantification via the Kalman filter.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · State-space models and Kalman filtering"
-    ]
-  },
-  {
-    "objectID": "lectures/03-state-space.html#the-kalman-filter",
-    "href": "lectures/03-state-space.html#the-kalman-filter",
-    "title": "3 · State-space models and Kalman filtering",
-    "section": "The Kalman filter",
-    "text": "The Kalman filter\nFor linear-Gaussian SSMs, the Kalman filter computes the exact Bayesian posterior p(x_t \\mid y_{1:t}) recursively. Two alternating steps:\nPredict: \n\\hat{x}_{t \\mid t-1} = F \\hat{x}_{t-1 \\mid t-1}, \\qquad P_{t \\mid t-1} = F P_{t-1 \\mid t-1} F^T + Q.\n\nUpdate (given observation y_t): \nK_t = P_{t \\mid t-1} H^T (H P_{t \\mid t-1} H^T + R)^{-1},\n \n\\hat{x}_{t \\mid t} = \\hat{x}_{t \\mid t-1} + K_t (y_t - H \\hat{x}_{t \\mid t-1}), \\qquad P_{t \\mid t} = (I - K_t H) P_{t \\mid t-1}.\n\nK_t is the Kalman gain — how much to trust the new observation vs the prediction.\nfrom statsmodels.tsa.statespace.structural import UnobservedComponents\n\nmod = UnobservedComponents(y, level=\"local linear trend\", seasonal=12)\nres = mod.fit()\nres.plot_components()",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · State-space models and Kalman filtering"
-    ]
-  },
-  {
-    "objectID": "lectures/03-state-space.html#classical-applications",
-    "href": "lectures/03-state-space.html#classical-applications",
-    "title": "3 · State-space models and Kalman filtering",
-    "section": "Classical applications",
-    "text": "Classical applications\n\nLocal-level model: x_t = x_{t-1} + w_t, y_t = x_t + v_t. A random walk + noise. Equivalent to exponential smoothing with a specific smoothing constant.\nLocal linear trend: adds a velocity state. Equivalent to Holt’s method.\nSeasonal: adds a periodic state with s - 1 free parameters. Equivalent to Holt-Winters.\nDynamic regression: time-varying regression coefficients.\n\nARIMA can be cast as a state-space model too — statsmodels does this under the hood, which is why SARIMAX is in the statespace submodule.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · State-space models and Kalman filtering"
-    ]
-  },
-  {
-    "objectID": "lectures/03-state-space.html#non-linear-and-non-gaussian",
-    "href": "lectures/03-state-space.html#non-linear-and-non-gaussian",
-    "title": "3 · State-space models and Kalman filtering",
-    "section": "Non-linear and non-Gaussian",
-    "text": "Non-linear and non-Gaussian\nReal systems rarely satisfy linearity + Gaussianity. Three extensions:\n\nExtended Kalman Filter (EKF): linearise the dynamics at each step. Classic, but biased for nonlinear systems.\nUnscented Kalman Filter (UKF): deterministic sampling + weighted mean — better than EKF.\nParticle filter: sample-based, handles anything. Expensive but general.\n\nFor deep-learning-based forecasters (Lecture 4), the state-space framing comes back via Neural State-Space Models and Deep Kalman Filters — active research area.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · State-space models and Kalman filtering"
-    ]
-  },
-  {
-    "objectID": "lectures/03-state-space.html#next",
-    "href": "lectures/03-state-space.html#next",
-    "title": "3 · State-space models and Kalman filtering",
-    "section": "Next",
-    "text": "Next\n→ Lecture 4 · Modern methods",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · State-space models and Kalman filtering"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html",
-    "href": "lectures/04-modern-methods.html",
-    "title": "4 · Modern methods",
-    "section": "",
-    "text": "WarningStatus\n\n\n\nDraft outline — expanding each section.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html#the-landscape-in-2026",
-    "href": "lectures/04-modern-methods.html#the-landscape-in-2026",
-    "title": "4 · Modern methods",
-    "section": "The landscape in 2026",
-    "text": "The landscape in 2026\nClassical methods (ARIMA, state-space) still beat neural forecasters on short series. Neural methods win when you have many related series (retail SKUs, sensor networks, traffic across routes) and can share information across them. Classical methods win when you have one series and need interpretable uncertainty.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html#prophet-facebook-2017",
-    "href": "lectures/04-modern-methods.html#prophet-facebook-2017",
-    "title": "4 · Modern methods",
-    "section": "Prophet (Facebook, 2017)",
-    "text": "Prophet (Facebook, 2017)\nA structural model: y_t = g(t) + s(t) + h(t) + \\varepsilon_t with trend, seasonality, holidays. Automatic changepoint detection on the trend.\nStrengths: handles missing data; robust to outliers; fits in seconds; interpretable components.\nWeaknesses: not probabilistic enough for high-stakes work; mixed empirical results vs ARIMA in benchmarks (see Hyndman & Taylor on this).\nPedagogical: Prophet is the right first thing to try on an unfamiliar business series. Benchmark against SARIMA.\nfrom prophet import Prophet\ndf = pd.DataFrame({\"ds\": timestamps, \"y\": y})\nm = Prophet()\nm.fit(df)\nfuture = m.make_future_dataframe(periods=30)\nforecast = m.predict(future)\nm.plot(forecast)",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html#garch-for-volatility",
-    "href": "lectures/04-modern-methods.html#garch-for-volatility",
-    "title": "4 · Modern methods",
-    "section": "GARCH (for volatility)",
-    "text": "GARCH (for volatility)\nFinancial returns have volatility clustering — large moves cluster together — that ARIMA on the mean cannot capture. GARCH(p, q) models the conditional variance directly: \n\\sigma_t^2 = \\omega + \\sum_{i=1}^p \\alpha_i \\varepsilon_{t-i}^2 + \\sum_{j=1}^q \\beta_j \\sigma_{t-j}^2.\n\nGARCH(1, 1) — one past squared innovation, one past variance — fits almost all equity returns adequately. Essential for risk / VaR / option pricing.\nfrom arch import arch_model\nam = arch_model(returns, vol=\"GARCH\", p=1, q=1)\nres = am.fit(disp=\"off\")",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html#n-beats-iclr-2020",
-    "href": "lectures/04-modern-methods.html#n-beats-iclr-2020",
-    "title": "4 · Modern methods",
-    "section": "N-BEATS (ICLR 2020)",
-    "text": "N-BEATS (ICLR 2020)\nThe first neural forecaster to convincingly beat classical methods on standard benchmarks (M3, M4). Fully-connected residual blocks; each block learns a trend or seasonality component.\nKey insight: no recurrence, no attention — pure MLPs structured for interpretable decomposition.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html#temporal-fusion-transformer-lim-et-al.-2019",
-    "href": "lectures/04-modern-methods.html#temporal-fusion-transformer-lim-et-al.-2019",
-    "title": "4 · Modern methods",
-    "section": "Temporal Fusion Transformer (Lim et al. 2019)",
-    "text": "Temporal Fusion Transformer (Lim et al. 2019)\nTransformer-based, handles multiple related series with static + dynamic covariates. The modern go-to when you have &gt;100 series and auxiliary features.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html#patchtst-iclr-2023",
-    "href": "lectures/04-modern-methods.html#patchtst-iclr-2023",
-    "title": "4 · Modern methods",
-    "section": "PatchTST (ICLR 2023)",
-    "text": "PatchTST (ICLR 2023)\nTreats the time series as a sequence of patches (chunks of consecutive values), applies a vanilla transformer. Current SOTA on many long-horizon forecasting benchmarks.\nCode via the darts or neuralforecast libraries:\n# via darts\nfrom darts import TimeSeries\nfrom darts.models import TFTModel, NBEATSModel\n\nts = TimeSeries.from_values(y)\nmodel = NBEATSModel(input_chunk_length=24, output_chunk_length=12, n_epochs=50)\nmodel.fit(ts)\nforecast = model.predict(12)",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html#which-to-pick-decision-tree",
-    "href": "lectures/04-modern-methods.html#which-to-pick-decision-tree",
-    "title": "4 · Modern methods",
-    "section": "Which to pick, decision tree",
-    "text": "Which to pick, decision tree\nIs it a single series?\n├── Yes:\n│   ├── Need interpretability + confidence intervals → SARIMA or state-space\n│   ├── Need \"something that works\" quickly → Prophet\n│   └── Financial return (volatility matters) → GARCH on top of ARIMA on mean\n└── No (many related series):\n    ├── &lt;100 series → Still try SARIMA per series, pool via hierarchical model\n    ├── 100 – 10k series → N-BEATS or TFT\n    └── &gt;10k series + want SOTA → PatchTST or foundation-model forecasters",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html#llm-based-forecasters-bleeding-edge-2024",
-    "href": "lectures/04-modern-methods.html#llm-based-forecasters-bleeding-edge-2024",
-    "title": "4 · Modern methods",
-    "section": "LLM-based forecasters (bleeding edge, 2024+)",
-    "text": "LLM-based forecasters (bleeding edge, 2024+)\nTimeGPT, Chronos (Amazon), Moirai (Salesforce), TimeLLM — pretrained foundation models for forecasting, zero-shot. Early results suggest they work surprisingly well on unfamiliar series. Still fragile for production.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/04-modern-methods.html#next",
-    "href": "lectures/04-modern-methods.html#next",
-    "title": "4 · Modern methods",
-    "section": "Next",
-    "text": "Next\n→ Lecture 5 · Forecast evaluation",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Modern methods"
-    ]
-  },
-  {
-    "objectID": "lectures/02-arima.html",
-    "href": "lectures/02-arima.html",
-    "title": "2 · ARIMA family",
-    "section": "",
-    "text": "An AR(p) model regresses the current value on its own past: \ny_t = c + \\phi_1 y_{t-1} + \\phi_2 y_{t-2} + \\cdots + \\phi_p y_{t-p} + \\varepsilon_t,\n with \\varepsilon_t white noise. Stationarity requires the roots of the characteristic polynomial 1 - \\phi_1 z - \\cdots - \\phi_p z^p to lie outside the unit circle. For AR(1), this reduces to |\\phi_1| &lt; 1.\n\n\n\nAn MA(q) model regresses the current value on past shocks: \ny_t = c + \\varepsilon_t + \\theta_1 \\varepsilon_{t-1} + \\cdots + \\theta_q \\varepsilon_{t-q}.\n\nNot the same as a moving-average smoother — don’t let the name mislead you. MA models are always stationary; invertibility is the condition for identifying unique parameters.\n\n\n\nThe differencing operator \\Delta y_t = y_t - y_{t-1}. If \\Delta y_t is stationary but y_t isn’t, we say y_t is integrated of order 1, written I(1). A random walk is I(1).",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · ARIMA family"
-    ]
-  },
-  {
-    "objectID": "lectures/02-arima.html#the-building-blocks",
-    "href": "lectures/02-arima.html#the-building-blocks",
-    "title": "2 · ARIMA family",
-    "section": "",
-    "text": "An AR(p) model regresses the current value on its own past: \ny_t = c + \\phi_1 y_{t-1} + \\phi_2 y_{t-2} + \\cdots + \\phi_p y_{t-p} + \\varepsilon_t,\n with \\varepsilon_t white noise. Stationarity requires the roots of the characteristic polynomial 1 - \\phi_1 z - \\cdots - \\phi_p z^p to lie outside the unit circle. For AR(1), this reduces to |\\phi_1| &lt; 1.\n\n\n\nAn MA(q) model regresses the current value on past shocks: \ny_t = c + \\varepsilon_t + \\theta_1 \\varepsilon_{t-1} + \\cdots + \\theta_q \\varepsilon_{t-q}.\n\nNot the same as a moving-average smoother — don’t let the name mislead you. MA models are always stationary; invertibility is the condition for identifying unique parameters.\n\n\n\nThe differencing operator \\Delta y_t = y_t - y_{t-1}. If \\Delta y_t is stationary but y_t isn’t, we say y_t is integrated of order 1, written I(1). A random walk is I(1).",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · ARIMA family"
-    ]
-  },
-  {
-    "objectID": "lectures/02-arima.html#arimap-d-q",
-    "href": "lectures/02-arima.html#arimap-d-q",
-    "title": "2 · ARIMA family",
-    "section": "ARIMA(p, d, q)",
-    "text": "ARIMA(p, d, q)\nDifference the series d times, then fit ARMA(p, q) to the result: \n\\Phi(L) (1 - L)^d y_t = c + \\Theta(L) \\varepsilon_t.\n\nModern software fits this directly from the original series. You specify (p, d, q); the fitter handles the algebra.\nfrom statsmodels.tsa.arima.model import ARIMA\n\nmodel = ARIMA(y, order=(2, 1, 1))     # ARIMA(2, 1, 1)\nfit = model.fit()\nprint(fit.summary())",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · ARIMA family"
-    ]
-  },
-  {
-    "objectID": "lectures/02-arima.html#sarimap-d-qp-d-q_s",
-    "href": "lectures/02-arima.html#sarimap-d-qp-d-q_s",
-    "title": "2 · ARIMA family",
-    "section": "SARIMA(p, d, q)(P, D, Q)_s",
-    "text": "SARIMA(p, d, q)(P, D, Q)_s\nAdd seasonal AR, differencing, and MA components at seasonal lag s. For monthly data with yearly seasonality, s = 12.\nfrom statsmodels.tsa.statespace.sarimax import SARIMAX\n\nmodel = SARIMAX(y, order=(1, 1, 1), seasonal_order=(1, 1, 1, 12))\nfit = model.fit(disp=False)",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · ARIMA family"
-    ]
-  },
-  {
-    "objectID": "lectures/02-arima.html#the-boxjenkins-identification-recipe",
-    "href": "lectures/02-arima.html#the-boxjenkins-identification-recipe",
-    "title": "2 · ARIMA family",
-    "section": "The Box–Jenkins identification recipe",
-    "text": "The Box–Jenkins identification recipe\nThe classical recipe for picking (p, d, q):\n\nTransform to stabilise variance (log if the series is multiplicative).\nDifference until stationary (ADF, KPSS).\nInspect ACF and PACF of the differenced series:\n\nPACF cuts off at lag p, ACF decays slowly → AR(p)\nACF cuts off at lag q, PACF decays slowly → MA(q)\nBoth decay slowly → ARMA, try (1, 1) first\n\nFit candidate models, compare by AIC / BIC.\nDiagnose residuals: they should be white noise (flat ACF, no significant portmanteau test).\n\nThis recipe predates software. In practice: fit a reasonable range of (p, d, q), pick by AIC, verify residuals.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · ARIMA family"
-    ]
-  },
-  {
-    "objectID": "lectures/02-arima.html#auto.arima-and-pmdarima",
-    "href": "lectures/02-arima.html#auto.arima-and-pmdarima",
-    "title": "2 · ARIMA family",
-    "section": "auto.arima and pmdarima",
-    "text": "auto.arima and pmdarima\nFor production use, pmdarima.auto_arima searches the (p, d, q, P, D, Q) grid with information-criterion stopping rules:\nimport pmdarima as pm\nfit = pm.auto_arima(y, seasonal=True, m=12, stepwise=True, suppress_warnings=True)\nprint(fit.summary())\nCaveat: automatic search can pick overfit models on short series. For high-stakes forecasts, hand-tune and validate with holdout.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · ARIMA family"
-    ]
-  },
-  {
-    "objectID": "lectures/02-arima.html#when-arima-is-not-enough",
-    "href": "lectures/02-arima.html#when-arima-is-not-enough",
-    "title": "2 · ARIMA family",
-    "section": "When ARIMA is not enough",
-    "text": "When ARIMA is not enough\n\nMultivariate: VAR, VECM, state-space.\nVolatility clustering (financial returns): ARCH / GARCH (Lecture 4).\nNonlinear dynamics: regime-switching, threshold models, neural methods.\nVery long memory (Hurst &gt; 0.5): fractional differencing.\n\nFor the univariate forecasting problems most practitioners meet, SARIMA fit well is a very strong baseline. Anyone claiming a neural model beats it should show the comparison explicitly.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · ARIMA family"
-    ]
-  },
-  {
-    "objectID": "lectures/02-arima.html#next",
-    "href": "lectures/02-arima.html#next",
-    "title": "2 · ARIMA family",
-    "section": "Next",
-    "text": "Next\n→ Lecture 3 · State-space models and Kalman filtering",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · ARIMA family"
-    ]
-  },
-  {
-    "objectID": "resources.html",
-    "href": "resources.html",
-    "title": "Resources",
-    "section": "",
-    "text": "Hyndman & Athanasopoulos, Forecasting: Principles and Practice (3rd ed.). Free: https://otexts.com/fpp3/. The modern practitioner’s textbook. R-based, but concepts translate.\nBox, Jenkins, Reinsel, Ljung, Time Series Analysis: Forecasting and Control. The reference for ARIMA. Classical.\nShumway & Stoffer, Time Series Analysis and Its Applications. Balanced theory + applications.\nDurbin & Koopman, Time Series Analysis by State Space Methods. For state-space in depth.\nHamilton, Time Series Analysis. For the econometric angle.",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#canonical-textbooks",
-    "href": "resources.html#canonical-textbooks",
-    "title": "Resources",
-    "section": "",
-    "text": "Hyndman & Athanasopoulos, Forecasting: Principles and Practice (3rd ed.). Free: https://otexts.com/fpp3/. The modern practitioner’s textbook. R-based, but concepts translate.\nBox, Jenkins, Reinsel, Ljung, Time Series Analysis: Forecasting and Control. The reference for ARIMA. Classical.\nShumway & Stoffer, Time Series Analysis and Its Applications. Balanced theory + applications.\nDurbin & Koopman, Time Series Analysis by State Space Methods. For state-space in depth.\nHamilton, Time Series Analysis. For the econometric angle.",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#modern-papers",
-    "href": "resources.html#modern-papers",
-    "title": "Resources",
-    "section": "Modern papers",
-    "text": "Modern papers\n\nTaylor & Letham (2018), Forecasting at Scale (Prophet).\nOreshkin et al. (2019), N-BEATS.\nLim et al. (2019), Temporal Fusion Transformer.\nNie et al. (2023), PatchTST.\nHyndman & Taylor (2024), Prophet: comparison of forecasting accuracy across benchmarks.\nGarza et al. (2024), TimeGPT-1.",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#python-stack",
-    "href": "resources.html#python-stack",
-    "title": "Resources",
-    "section": "Python stack",
-    "text": "Python stack\n\n\n\n\n\n\n\nPackage\nRole\n\n\n\n\nstatsmodels\nARIMA, SARIMAX, state-space, exponential smoothing, VAR — the classical statistical stack\n\n\npandas\nTime-indexed data, resampling, rolling windows\n\n\npmdarima\nauto_arima for model selection\n\n\nprophet\nFacebook Prophet\n\n\narch\nGARCH, ARCH\n\n\ndarts\nUnified forecasting API; classical + neural\n\n\nneuralforecast\nN-BEATS, NHITS, TFT, PatchTST in PyTorch Lightning\n\n\nsktime\nscikit-learn-style forecasting API\n\n\n\nStarter stack: pandas + statsmodels + pmdarima + arch covers 90% of univariate work. Reach for darts or neuralforecast when you have many series or need neural methods.",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#related-airina-courses",
-    "href": "resources.html#related-airina-courses",
-    "title": "Resources",
-    "section": "Related AIRINA courses",
-    "text": "Related AIRINA courses\n\nMachine Learning — foundations\nDeep Learning — N-BEATS, TFT, PatchTST backbone\nBayesian Statistics — Bayesian structural time series\nMLOps — forecast drift monitoring",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#classical-datasets",
-    "href": "resources.html#classical-datasets",
-    "title": "Resources",
-    "section": "Classical datasets",
-    "text": "Classical datasets\n\nM3 / M4 / M5 competitions — standard benchmarks for forecasting methods. Huge, open.\nUCR Time Series Classification Archive — https://www.cs.ucr.edu/~eamonn/time_series_data_2018/\nFRED — macroeconomic series from the Fed. https://fred.stlouisfed.org/\nKaggle time-series competitions — practical, often messy.",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#suggested-exercise-sequence",
-    "href": "resources.html#suggested-exercise-sequence",
-    "title": "Resources",
-    "section": "Suggested exercise sequence",
-    "text": "Suggested exercise sequence\n\nReproduce Lab 1 on a different Box–Jenkins series (e.g., Beer production). Report MASE vs naive.\nCompare SARIMA, Holt-Winters, Prophet on the same series. Write up which won and why.\nFit GARCH(1,1) on S&P 500 daily returns. Plot the time-varying volatility. Compare to a 30-day rolling std.\nTrain N-BEATS on the airline series via darts. Compare to SARIMA. Does the neural method help on a short series?\nBuild a hierarchical reconciliation pipeline for the Australian tourism dataset — region-level + total.",
-    "crumbs": [
-      "Overview",
-      "Resources"
+      "Overview"
     ]
   },
   {
@@ -834,6 +199,673 @@
       "Overview",
       "Labs",
       "Lab 1 · ARIMA forecast end-to-end"
+    ]
+  },
+  {
+    "objectID": "resources.html",
+    "href": "resources.html",
+    "title": "Resources",
+    "section": "",
+    "text": "Hyndman & Athanasopoulos, Forecasting: Principles and Practice (3rd ed.). Free: https://otexts.com/fpp3/. The modern practitioner’s textbook. R-based, but concepts translate.\nBox, Jenkins, Reinsel, Ljung, Time Series Analysis: Forecasting and Control. The reference for ARIMA. Classical.\nShumway & Stoffer, Time Series Analysis and Its Applications. Balanced theory + applications.\nDurbin & Koopman, Time Series Analysis by State Space Methods. For state-space in depth.\nHamilton, Time Series Analysis. For the econometric angle.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#canonical-textbooks",
+    "href": "resources.html#canonical-textbooks",
+    "title": "Resources",
+    "section": "",
+    "text": "Hyndman & Athanasopoulos, Forecasting: Principles and Practice (3rd ed.). Free: https://otexts.com/fpp3/. The modern practitioner’s textbook. R-based, but concepts translate.\nBox, Jenkins, Reinsel, Ljung, Time Series Analysis: Forecasting and Control. The reference for ARIMA. Classical.\nShumway & Stoffer, Time Series Analysis and Its Applications. Balanced theory + applications.\nDurbin & Koopman, Time Series Analysis by State Space Methods. For state-space in depth.\nHamilton, Time Series Analysis. For the econometric angle.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#modern-papers",
+    "href": "resources.html#modern-papers",
+    "title": "Resources",
+    "section": "Modern papers",
+    "text": "Modern papers\n\nTaylor & Letham (2018), Forecasting at Scale (Prophet).\nOreshkin et al. (2019), N-BEATS.\nLim et al. (2019), Temporal Fusion Transformer.\nNie et al. (2023), PatchTST.\nHyndman & Taylor (2024), Prophet: comparison of forecasting accuracy across benchmarks.\nGarza et al. (2024), TimeGPT-1.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#python-stack",
+    "href": "resources.html#python-stack",
+    "title": "Resources",
+    "section": "Python stack",
+    "text": "Python stack\n\n\n\n\n\n\n\nPackage\nRole\n\n\n\n\nstatsmodels\nARIMA, SARIMAX, state-space, exponential smoothing, VAR — the classical statistical stack\n\n\npandas\nTime-indexed data, resampling, rolling windows\n\n\npmdarima\nauto_arima for model selection\n\n\nprophet\nFacebook Prophet\n\n\narch\nGARCH, ARCH\n\n\ndarts\nUnified forecasting API; classical + neural\n\n\nneuralforecast\nN-BEATS, NHITS, TFT, PatchTST in PyTorch Lightning\n\n\nsktime\nscikit-learn-style forecasting API\n\n\n\nStarter stack: pandas + statsmodels + pmdarima + arch covers 90% of univariate work. Reach for darts or neuralforecast when you have many series or need neural methods.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#related-airina-courses",
+    "href": "resources.html#related-airina-courses",
+    "title": "Resources",
+    "section": "Related AIRINA courses",
+    "text": "Related AIRINA courses\n\nMachine Learning — foundations\nDeep Learning — N-BEATS, TFT, PatchTST backbone\nBayesian Statistics — Bayesian structural time series\nMLOps — forecast drift monitoring",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#classical-datasets",
+    "href": "resources.html#classical-datasets",
+    "title": "Resources",
+    "section": "Classical datasets",
+    "text": "Classical datasets\n\nM3 / M4 / M5 competitions — standard benchmarks for forecasting methods. Huge, open.\nUCR Time Series Classification Archive — https://www.cs.ucr.edu/~eamonn/time_series_data_2018/\nFRED — macroeconomic series from the Fed. https://fred.stlouisfed.org/\nKaggle time-series competitions — practical, often messy.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#suggested-exercise-sequence",
+    "href": "resources.html#suggested-exercise-sequence",
+    "title": "Resources",
+    "section": "Suggested exercise sequence",
+    "text": "Suggested exercise sequence\n\nReproduce Lab 1 on a different Box–Jenkins series (e.g., Beer production). Report MASE vs naive.\nCompare SARIMA, Holt-Winters, Prophet on the same series. Write up which won and why.\nFit GARCH(1,1) on S&P 500 daily returns. Plot the time-varying volatility. Compare to a 30-day rolling std.\nTrain N-BEATS on the airline series via darts. Compare to SARIMA. Does the neural method help on a short series?\nBuild a hierarchical reconciliation pipeline for the Australian tourism dataset — region-level + total.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "lectures/02-arima.html",
+    "href": "lectures/02-arima.html",
+    "title": "2 · ARIMA family",
+    "section": "",
+    "text": "An AR(p) model regresses the current value on its own past: \ny_t = c + \\phi_1 y_{t-1} + \\phi_2 y_{t-2} + \\cdots + \\phi_p y_{t-p} + \\varepsilon_t,\n with \\varepsilon_t white noise. Stationarity requires the roots of the characteristic polynomial 1 - \\phi_1 z - \\cdots - \\phi_p z^p to lie outside the unit circle. For AR(1), this reduces to |\\phi_1| &lt; 1.\n\n\n\nAn MA(q) model regresses the current value on past shocks: \ny_t = c + \\varepsilon_t + \\theta_1 \\varepsilon_{t-1} + \\cdots + \\theta_q \\varepsilon_{t-q}.\n\nNot the same as a moving-average smoother — don’t let the name mislead you. MA models are always stationary; invertibility is the condition for identifying unique parameters.\n\n\n\nThe differencing operator \\Delta y_t = y_t - y_{t-1}. If \\Delta y_t is stationary but y_t isn’t, we say y_t is integrated of order 1, written I(1). A random walk is I(1).",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · ARIMA family"
+    ]
+  },
+  {
+    "objectID": "lectures/02-arima.html#the-building-blocks",
+    "href": "lectures/02-arima.html#the-building-blocks",
+    "title": "2 · ARIMA family",
+    "section": "",
+    "text": "An AR(p) model regresses the current value on its own past: \ny_t = c + \\phi_1 y_{t-1} + \\phi_2 y_{t-2} + \\cdots + \\phi_p y_{t-p} + \\varepsilon_t,\n with \\varepsilon_t white noise. Stationarity requires the roots of the characteristic polynomial 1 - \\phi_1 z - \\cdots - \\phi_p z^p to lie outside the unit circle. For AR(1), this reduces to |\\phi_1| &lt; 1.\n\n\n\nAn MA(q) model regresses the current value on past shocks: \ny_t = c + \\varepsilon_t + \\theta_1 \\varepsilon_{t-1} + \\cdots + \\theta_q \\varepsilon_{t-q}.\n\nNot the same as a moving-average smoother — don’t let the name mislead you. MA models are always stationary; invertibility is the condition for identifying unique parameters.\n\n\n\nThe differencing operator \\Delta y_t = y_t - y_{t-1}. If \\Delta y_t is stationary but y_t isn’t, we say y_t is integrated of order 1, written I(1). A random walk is I(1).",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · ARIMA family"
+    ]
+  },
+  {
+    "objectID": "lectures/02-arima.html#arimap-d-q",
+    "href": "lectures/02-arima.html#arimap-d-q",
+    "title": "2 · ARIMA family",
+    "section": "ARIMA(p, d, q)",
+    "text": "ARIMA(p, d, q)\nDifference the series d times, then fit ARMA(p, q) to the result: \n\\Phi(L) (1 - L)^d y_t = c + \\Theta(L) \\varepsilon_t.\n\nModern software fits this directly from the original series. You specify (p, d, q); the fitter handles the algebra.\nfrom statsmodels.tsa.arima.model import ARIMA\n\nmodel = ARIMA(y, order=(2, 1, 1))     # ARIMA(2, 1, 1)\nfit = model.fit()\nprint(fit.summary())",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · ARIMA family"
+    ]
+  },
+  {
+    "objectID": "lectures/02-arima.html#sarimap-d-qp-d-q_s",
+    "href": "lectures/02-arima.html#sarimap-d-qp-d-q_s",
+    "title": "2 · ARIMA family",
+    "section": "SARIMA(p, d, q)(P, D, Q)_s",
+    "text": "SARIMA(p, d, q)(P, D, Q)_s\nAdd seasonal AR, differencing, and MA components at seasonal lag s. For monthly data with yearly seasonality, s = 12.\nfrom statsmodels.tsa.statespace.sarimax import SARIMAX\n\nmodel = SARIMAX(y, order=(1, 1, 1), seasonal_order=(1, 1, 1, 12))\nfit = model.fit(disp=False)",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · ARIMA family"
+    ]
+  },
+  {
+    "objectID": "lectures/02-arima.html#the-boxjenkins-identification-recipe",
+    "href": "lectures/02-arima.html#the-boxjenkins-identification-recipe",
+    "title": "2 · ARIMA family",
+    "section": "The Box–Jenkins identification recipe",
+    "text": "The Box–Jenkins identification recipe\nThe classical recipe for picking (p, d, q):\n\nTransform to stabilise variance (log if the series is multiplicative).\nDifference until stationary (ADF, KPSS).\nInspect ACF and PACF of the differenced series:\n\nPACF cuts off at lag p, ACF decays slowly → AR(p)\nACF cuts off at lag q, PACF decays slowly → MA(q)\nBoth decay slowly → ARMA, try (1, 1) first\n\nFit candidate models, compare by AIC / BIC.\nDiagnose residuals: they should be white noise (flat ACF, no significant portmanteau test).\n\nThis recipe predates software. In practice: fit a reasonable range of (p, d, q), pick by AIC, verify residuals.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · ARIMA family"
+    ]
+  },
+  {
+    "objectID": "lectures/02-arima.html#auto.arima-and-pmdarima",
+    "href": "lectures/02-arima.html#auto.arima-and-pmdarima",
+    "title": "2 · ARIMA family",
+    "section": "auto.arima and pmdarima",
+    "text": "auto.arima and pmdarima\nFor production use, pmdarima.auto_arima searches the (p, d, q, P, D, Q) grid with information-criterion stopping rules:\nimport pmdarima as pm\nfit = pm.auto_arima(y, seasonal=True, m=12, stepwise=True, suppress_warnings=True)\nprint(fit.summary())\nCaveat: automatic search can pick overfit models on short series. For high-stakes forecasts, hand-tune and validate with holdout.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · ARIMA family"
+    ]
+  },
+  {
+    "objectID": "lectures/02-arima.html#when-arima-is-not-enough",
+    "href": "lectures/02-arima.html#when-arima-is-not-enough",
+    "title": "2 · ARIMA family",
+    "section": "When ARIMA is not enough",
+    "text": "When ARIMA is not enough\n\nMultivariate: VAR, VECM, state-space.\nVolatility clustering (financial returns): ARCH / GARCH (Lecture 4).\nNonlinear dynamics: regime-switching, threshold models, neural methods.\nVery long memory (Hurst &gt; 0.5): fractional differencing.\n\nFor the univariate forecasting problems most practitioners meet, SARIMA fit well is a very strong baseline. Anyone claiming a neural model beats it should show the comparison explicitly.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · ARIMA family"
+    ]
+  },
+  {
+    "objectID": "lectures/02-arima.html#next",
+    "href": "lectures/02-arima.html#next",
+    "title": "2 · ARIMA family",
+    "section": "Next",
+    "text": "Next\n→ Lecture 3 · State-space models and Kalman filtering",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · ARIMA family"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html",
+    "href": "lectures/04-modern-methods.html",
+    "title": "4 · Modern methods",
+    "section": "",
+    "text": "WarningStatus\n\n\n\nDraft outline — expanding each section.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html#the-landscape-in-2026",
+    "href": "lectures/04-modern-methods.html#the-landscape-in-2026",
+    "title": "4 · Modern methods",
+    "section": "The landscape in 2026",
+    "text": "The landscape in 2026\nClassical methods (ARIMA, state-space) still beat neural forecasters on short series. Neural methods win when you have many related series (retail SKUs, sensor networks, traffic across routes) and can share information across them. Classical methods win when you have one series and need interpretable uncertainty.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html#prophet-facebook-2017",
+    "href": "lectures/04-modern-methods.html#prophet-facebook-2017",
+    "title": "4 · Modern methods",
+    "section": "Prophet (Facebook, 2017)",
+    "text": "Prophet (Facebook, 2017)\nA structural model: y_t = g(t) + s(t) + h(t) + \\varepsilon_t with trend, seasonality, holidays. Automatic changepoint detection on the trend.\nStrengths: handles missing data; robust to outliers; fits in seconds; interpretable components.\nWeaknesses: not probabilistic enough for high-stakes work; mixed empirical results vs ARIMA in benchmarks (see Hyndman & Taylor on this).\nPedagogical: Prophet is the right first thing to try on an unfamiliar business series. Benchmark against SARIMA.\nfrom prophet import Prophet\ndf = pd.DataFrame({\"ds\": timestamps, \"y\": y})\nm = Prophet()\nm.fit(df)\nfuture = m.make_future_dataframe(periods=30)\nforecast = m.predict(future)\nm.plot(forecast)",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html#garch-for-volatility",
+    "href": "lectures/04-modern-methods.html#garch-for-volatility",
+    "title": "4 · Modern methods",
+    "section": "GARCH (for volatility)",
+    "text": "GARCH (for volatility)\nFinancial returns have volatility clustering — large moves cluster together — that ARIMA on the mean cannot capture. GARCH(p, q) models the conditional variance directly: \n\\sigma_t^2 = \\omega + \\sum_{i=1}^p \\alpha_i \\varepsilon_{t-i}^2 + \\sum_{j=1}^q \\beta_j \\sigma_{t-j}^2.\n\nGARCH(1, 1) — one past squared innovation, one past variance — fits almost all equity returns adequately. Essential for risk / VaR / option pricing.\nfrom arch import arch_model\nam = arch_model(returns, vol=\"GARCH\", p=1, q=1)\nres = am.fit(disp=\"off\")",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html#n-beats-iclr-2020",
+    "href": "lectures/04-modern-methods.html#n-beats-iclr-2020",
+    "title": "4 · Modern methods",
+    "section": "N-BEATS (ICLR 2020)",
+    "text": "N-BEATS (ICLR 2020)\nThe first neural forecaster to convincingly beat classical methods on standard benchmarks (M3, M4). Fully-connected residual blocks; each block learns a trend or seasonality component.\nKey insight: no recurrence, no attention — pure MLPs structured for interpretable decomposition.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html#temporal-fusion-transformer-lim-et-al.-2019",
+    "href": "lectures/04-modern-methods.html#temporal-fusion-transformer-lim-et-al.-2019",
+    "title": "4 · Modern methods",
+    "section": "Temporal Fusion Transformer (Lim et al. 2019)",
+    "text": "Temporal Fusion Transformer (Lim et al. 2019)\nTransformer-based, handles multiple related series with static + dynamic covariates. The modern go-to when you have &gt;100 series and auxiliary features.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html#patchtst-iclr-2023",
+    "href": "lectures/04-modern-methods.html#patchtst-iclr-2023",
+    "title": "4 · Modern methods",
+    "section": "PatchTST (ICLR 2023)",
+    "text": "PatchTST (ICLR 2023)\nTreats the time series as a sequence of patches (chunks of consecutive values), applies a vanilla transformer. Current SOTA on many long-horizon forecasting benchmarks.\nCode via the darts or neuralforecast libraries:\n# via darts\nfrom darts import TimeSeries\nfrom darts.models import TFTModel, NBEATSModel\n\nts = TimeSeries.from_values(y)\nmodel = NBEATSModel(input_chunk_length=24, output_chunk_length=12, n_epochs=50)\nmodel.fit(ts)\nforecast = model.predict(12)",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html#which-to-pick-decision-tree",
+    "href": "lectures/04-modern-methods.html#which-to-pick-decision-tree",
+    "title": "4 · Modern methods",
+    "section": "Which to pick, decision tree",
+    "text": "Which to pick, decision tree\nIs it a single series?\n├── Yes:\n│   ├── Need interpretability + confidence intervals → SARIMA or state-space\n│   ├── Need \"something that works\" quickly → Prophet\n│   └── Financial return (volatility matters) → GARCH on top of ARIMA on mean\n└── No (many related series):\n    ├── &lt;100 series → Still try SARIMA per series, pool via hierarchical model\n    ├── 100 – 10k series → N-BEATS or TFT\n    └── &gt;10k series + want SOTA → PatchTST or foundation-model forecasters",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html#llm-based-forecasters-bleeding-edge-2024",
+    "href": "lectures/04-modern-methods.html#llm-based-forecasters-bleeding-edge-2024",
+    "title": "4 · Modern methods",
+    "section": "LLM-based forecasters (bleeding edge, 2024+)",
+    "text": "LLM-based forecasters (bleeding edge, 2024+)\nTimeGPT, Chronos (Amazon), Moirai (Salesforce), TimeLLM — pretrained foundation models for forecasting, zero-shot. Early results suggest they work surprisingly well on unfamiliar series. Still fragile for production.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/04-modern-methods.html#next",
+    "href": "lectures/04-modern-methods.html#next",
+    "title": "4 · Modern methods",
+    "section": "Next",
+    "text": "Next\n→ Lecture 5 · Forecast evaluation",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Modern methods"
+    ]
+  },
+  {
+    "objectID": "lectures/03-state-space.html",
+    "href": "lectures/03-state-space.html",
+    "title": "3 · State-space models and Kalman filtering",
+    "section": "",
+    "text": "WarningStatus\n\n\n\nDraft outline — full derivation + Kalman code to follow.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · State-space models and Kalman filtering"
+    ]
+  },
+  {
+    "objectID": "lectures/03-state-space.html#the-framing",
+    "href": "lectures/03-state-space.html#the-framing",
+    "title": "3 · State-space models and Kalman filtering",
+    "section": "The framing",
+    "text": "The framing\nA state-space model (SSM) factors a time series into an unobserved state that evolves, and observations that depend on the state:\nState equation: x_t = F_t x_{t-1} + w_t, w_t \\sim \\mathcal{N}(0, Q_t) (“how the hidden state evolves”).\nObservation equation: y_t = H_t x_t + v_t, v_t \\sim \\mathcal{N}(0, R_t) (“what we actually see”).\nThe job: estimate x_t (and future y_t) given observations y_1, \\ldots, y_t.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · State-space models and Kalman filtering"
+    ]
+  },
+  {
+    "objectID": "lectures/03-state-space.html#why-state-space",
+    "href": "lectures/03-state-space.html#why-state-space",
+    "title": "3 · State-space models and Kalman filtering",
+    "section": "Why state-space",
+    "text": "Why state-space\n\nUniversal framing. ARIMA, exponential smoothing, structural time series, dynamic factor models — all cast as SSMs with different (F, H, Q, R).\nHandles missing data trivially. Just skip the observation equation for missing t.\nHandles non-stationary, time-varying, and multivariate seamlessly.\nProvides natural uncertainty quantification via the Kalman filter.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · State-space models and Kalman filtering"
+    ]
+  },
+  {
+    "objectID": "lectures/03-state-space.html#the-kalman-filter",
+    "href": "lectures/03-state-space.html#the-kalman-filter",
+    "title": "3 · State-space models and Kalman filtering",
+    "section": "The Kalman filter",
+    "text": "The Kalman filter\nFor linear-Gaussian SSMs, the Kalman filter computes the exact Bayesian posterior p(x_t \\mid y_{1:t}) recursively. Two alternating steps:\nPredict: \n\\hat{x}_{t \\mid t-1} = F \\hat{x}_{t-1 \\mid t-1}, \\qquad P_{t \\mid t-1} = F P_{t-1 \\mid t-1} F^T + Q.\n\nUpdate (given observation y_t): \nK_t = P_{t \\mid t-1} H^T (H P_{t \\mid t-1} H^T + R)^{-1},\n \n\\hat{x}_{t \\mid t} = \\hat{x}_{t \\mid t-1} + K_t (y_t - H \\hat{x}_{t \\mid t-1}), \\qquad P_{t \\mid t} = (I - K_t H) P_{t \\mid t-1}.\n\nK_t is the Kalman gain — how much to trust the new observation vs the prediction.\nfrom statsmodels.tsa.statespace.structural import UnobservedComponents\n\nmod = UnobservedComponents(y, level=\"local linear trend\", seasonal=12)\nres = mod.fit()\nres.plot_components()",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · State-space models and Kalman filtering"
+    ]
+  },
+  {
+    "objectID": "lectures/03-state-space.html#classical-applications",
+    "href": "lectures/03-state-space.html#classical-applications",
+    "title": "3 · State-space models and Kalman filtering",
+    "section": "Classical applications",
+    "text": "Classical applications\n\nLocal-level model: x_t = x_{t-1} + w_t, y_t = x_t + v_t. A random walk + noise. Equivalent to exponential smoothing with a specific smoothing constant.\nLocal linear trend: adds a velocity state. Equivalent to Holt’s method.\nSeasonal: adds a periodic state with s - 1 free parameters. Equivalent to Holt-Winters.\nDynamic regression: time-varying regression coefficients.\n\nARIMA can be cast as a state-space model too — statsmodels does this under the hood, which is why SARIMAX is in the statespace submodule.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · State-space models and Kalman filtering"
+    ]
+  },
+  {
+    "objectID": "lectures/03-state-space.html#non-linear-and-non-gaussian",
+    "href": "lectures/03-state-space.html#non-linear-and-non-gaussian",
+    "title": "3 · State-space models and Kalman filtering",
+    "section": "Non-linear and non-Gaussian",
+    "text": "Non-linear and non-Gaussian\nReal systems rarely satisfy linearity + Gaussianity. Three extensions:\n\nExtended Kalman Filter (EKF): linearise the dynamics at each step. Classic, but biased for nonlinear systems.\nUnscented Kalman Filter (UKF): deterministic sampling + weighted mean — better than EKF.\nParticle filter: sample-based, handles anything. Expensive but general.\n\nFor deep-learning-based forecasters (Lecture 4), the state-space framing comes back via Neural State-Space Models and Deep Kalman Filters — active research area.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · State-space models and Kalman filtering"
+    ]
+  },
+  {
+    "objectID": "lectures/03-state-space.html#next",
+    "href": "lectures/03-state-space.html#next",
+    "title": "3 · State-space models and Kalman filtering",
+    "section": "Next",
+    "text": "Next\n→ Lecture 4 · Modern methods",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · State-space models and Kalman filtering"
+    ]
+  },
+  {
+    "objectID": "lectures/01-the-ts-problem.html",
+    "href": "lectures/01-the-ts-problem.html",
+    "title": "1 · The time-series problem",
+    "section": "",
+    "text": "Classical statistics assumes observations are independent, identically distributed draws from some distribution. A time series \\{y_t\\}_{t=1}^T violates this on both counts:\n\nIndependence: y_t and y_{t-1} are usually correlated. Today’s temperature predicts tomorrow’s.\nIdentical distribution: the distribution often changes over time. Retail sales in December aren’t drawn from the same distribution as July.\n\nForecasting without accounting for either of these fails silently — you’ll get optimistic in-sample accuracy and disappointing out-of-sample performance.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · The time-series problem"
+    ]
+  },
+  {
+    "objectID": "lectures/01-the-ts-problem.html#why-i.i.d.-breaks",
+    "href": "lectures/01-the-ts-problem.html#why-i.i.d.-breaks",
+    "title": "1 · The time-series problem",
+    "section": "",
+    "text": "Classical statistics assumes observations are independent, identically distributed draws from some distribution. A time series \\{y_t\\}_{t=1}^T violates this on both counts:\n\nIndependence: y_t and y_{t-1} are usually correlated. Today’s temperature predicts tomorrow’s.\nIdentical distribution: the distribution often changes over time. Retail sales in December aren’t drawn from the same distribution as July.\n\nForecasting without accounting for either of these fails silently — you’ll get optimistic in-sample accuracy and disappointing out-of-sample performance.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · The time-series problem"
+    ]
+  },
+  {
+    "objectID": "lectures/01-the-ts-problem.html#stationarity",
+    "href": "lectures/01-the-ts-problem.html#stationarity",
+    "title": "1 · The time-series problem",
+    "section": "Stationarity",
+    "text": "Stationarity\nA time series is strictly stationary if its full joint distribution is invariant to shifts in time. Weakly stationary (what we usually mean): constant mean, constant variance, and autocovariances \\text{Cov}(y_t, y_{t+k}) that depend only on the lag k, not on t.\nMost real series are not stationary. Three common reasons:\n\nTrend: the mean increases or decreases over time (GDP, population, inflation).\nSeasonality: deterministic cycles (monthly sales, daily temperature).\nStochastic non-stationarity: a random walk, where variance grows unboundedly.\n\nThe ARIMA family handles the first and third via differencing (model \\Delta y_t = y_t - y_{t-1} instead of y_t); the SARIMA extension handles the second via seasonal differencing.\nTest for stationarity with the Augmented Dickey-Fuller test:\nfrom statsmodels.tsa.stattools import adfuller\nresult = adfuller(y, regression=\"c\")      # constant, no trend\nprint(f\"ADF statistic: {result[0]:.3f}, p-value: {result[1]:.3f}\")\nLow p-value ⇒ reject unit root ⇒ series is (probably) stationary. Note: ADF has notorious power problems against trend-stationary alternatives; pair it with the KPSS test, which reverses the null.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · The time-series problem"
+    ]
+  },
+  {
+    "objectID": "lectures/01-the-ts-problem.html#autocorrelation",
+    "href": "lectures/01-the-ts-problem.html#autocorrelation",
+    "title": "1 · The time-series problem",
+    "section": "Autocorrelation",
+    "text": "Autocorrelation\nThe autocorrelation function (ACF) at lag k: \n\\rho(k) = \\frac{\\text{Cov}(y_t, y_{t-k})}{\\text{Var}(y_t)}.\n\nPartial autocorrelation (PACF) at lag k: the correlation between y_t and y_{t-k} after controlling for intermediate lags y_{t-1}, \\ldots, y_{t-k+1}. PACF captures direct dependence.\nimport statsmodels.api as sm\nimport matplotlib.pyplot as plt\n\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3))\nsm.graphics.tsa.plot_acf(y, lags=40, ax=ax1)\nsm.graphics.tsa.plot_pacf(y, lags=40, ax=ax2, method=\"ywm\")\nThe ACF and PACF shapes are your main tool for identifying which ARIMA order (p, d, q) to fit — covered next lecture.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · The time-series problem"
+    ]
+  },
+  {
+    "objectID": "lectures/01-the-ts-problem.html#decomposition",
+    "href": "lectures/01-the-ts-problem.html#decomposition",
+    "title": "1 · The time-series problem",
+    "section": "Decomposition",
+    "text": "Decomposition\nClassical additive decomposition: \ny_t = \\text{Trend}_t + \\text{Season}_t + \\text{Residual}_t.\n\nMultiplicative if the seasonal amplitude grows with the level: y_t = \\text{Trend}_t \\cdot \\text{Season}_t \\cdot \\text{Residual}_t.\nFast first-look diagnostic:\nfrom statsmodels.tsa.seasonal import STL\nres = STL(y, period=12).fit()\nres.plot()\nSTL (Seasonal-Trend-Loess) handles irregular series better than classical decomposition. Use it as your default.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · The time-series problem"
+    ]
+  },
+  {
+    "objectID": "lectures/01-the-ts-problem.html#what-to-do-before-fitting-anything",
+    "href": "lectures/01-the-ts-problem.html#what-to-do-before-fitting-anything",
+    "title": "1 · The time-series problem",
+    "section": "What to do before fitting anything",
+    "text": "What to do before fitting anything\n\nPlot the series. Look for obvious trends, breaks, outliers.\nPlot ACF and PACF. Does the autocorrelation decay? Is there a seasonal spike?\nTest for stationarity (ADF + KPSS).\nDecompose (STL). Does the residual look white?\n\nIf step 3 says “non-stationary”, difference until it isn’t; count the number of differences needed (that’s your d). If step 4 shows strong seasonality, prepare to use SARIMA (seasonal ARIMA) or a season-aware state-space model.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · The time-series problem"
+    ]
+  },
+  {
+    "objectID": "lectures/01-the-ts-problem.html#next",
+    "href": "lectures/01-the-ts-problem.html#next",
+    "title": "1 · The time-series problem",
+    "section": "Next",
+    "text": "Next\n→ Lecture 2 · ARIMA family",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · The time-series problem"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html",
+    "href": "lectures/05-evaluation.html",
+    "title": "5 · Forecast evaluation",
+    "section": "",
+    "text": "WarningStatus\n\n\n\nDraft outline — expanding with reliability-diagram example.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Forecast evaluation"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#the-one-rule",
+    "href": "lectures/05-evaluation.html#the-one-rule",
+    "title": "5 · Forecast evaluation",
+    "section": "The one rule",
+    "text": "The one rule\nNever shuffle a time series. Random splits leak the future into the past. Every validation strategy for time series preserves temporal order.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Forecast evaluation"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#backtesting-with-rolling-origin",
+    "href": "lectures/05-evaluation.html#backtesting-with-rolling-origin",
+    "title": "5 · Forecast evaluation",
+    "section": "Backtesting with rolling origin",
+    "text": "Backtesting with rolling origin\nThree valid validation schemes:\n\nFixed holdout\nSimple train / test split by time. The test set is the final slice of the series. Fine for a first-pass evaluation, but you get one test set, one number.\n\n\nExpanding-window (growing train set)\n\nTrain on y_{1:T_0}, forecast h steps ahead, measure.\nExtend: train on y_{1:T_0 + 1}, forecast h steps, measure.\nRepeat to the end of the series.\n\nAverages T - T_0 - h + 1 forecast errors — far more statistically informative than a single split.\nfrom sklearn.model_selection import TimeSeriesSplit\ntscv = TimeSeriesSplit(n_splits=5, test_size=12)\nfor train_idx, test_idx in tscv.split(y):\n    ...\n\n\nSliding-window (fixed-size train set)\nSame as expanding, but drop the oldest observations each step. Use when old data is no longer representative (regime changes, concept drift).",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Forecast evaluation"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#metrics-that-actually-measure-what-you-care-about",
+    "href": "lectures/05-evaluation.html#metrics-that-actually-measure-what-you-care-about",
+    "title": "5 · Forecast evaluation",
+    "section": "Metrics that actually measure what you care about",
+    "text": "Metrics that actually measure what you care about\n\n\n\n\n\n\n\n\nMetric\nFormula\nWhen\n\n\n\n\nMAE\n\\frac{1}{h}\\sum |y_t - \\hat{y}_t|\nRobust, intuitive, scale-dependent\n\n\nRMSE\n\\sqrt{\\frac{1}{h}\\sum (y_t - \\hat{y}_t)^2}\nPenalises big errors, scale-dependent\n\n\nMAPE\n\\frac{100}{h}\\sum \\frac{|y_t - \\hat{y}_t|}{|y_t|}\nScale-free, but breaks on y_t = 0\n\n\nSMAPE\n\\frac{100}{h}\\sum \\frac{|y_t - \\hat{y}_t|}{(|y_t| + |\\hat{y}_t|)/2}\nBounded, handles zeros\n\n\nMASE\nMAE scaled by in-sample naive-forecast MAE\nScale-free, no divide-by-zero, portable across series\n\n\n\nMASE (Mean Absolute Scaled Error, Hyndman 2006) is the recommended default for cross-series comparison. Interpretation: MASE &lt; 1 means your forecast beats a naive baseline; MASE &gt; 1 means you’re worse than doing nothing.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Forecast evaluation"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#interval-calibration-the-under-reported-metric",
+    "href": "lectures/05-evaluation.html#interval-calibration-the-under-reported-metric",
+    "title": "5 · Forecast evaluation",
+    "section": "Interval calibration (the under-reported metric)",
+    "text": "Interval calibration (the under-reported metric)\nPoint forecasts are half the story. Prediction intervals matter equally — for risk management, capacity planning, honest reporting.\nA 95% prediction interval should contain the actual observed value 95% of the time (over many backtest folds). Measure this: compute the empirical coverage rate; compare to the nominal level.\ninside = ((y_test &gt;= lower) & (y_test &lt;= upper)).mean()\nprint(f\"Nominal: 95%, empirical: {inside:.1%}\")\nA well-calibrated 95% interval has empirical coverage 94–96%. Under-coverage means over-confident intervals (too narrow). Over-coverage means under-confident (too wide; forecasts are “useless but honest”).\nMost published forecasts don’t report this. Yours should.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Forecast evaluation"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#the-naive-baselines-you-must-beat",
+    "href": "lectures/05-evaluation.html#the-naive-baselines-you-must-beat",
+    "title": "5 · Forecast evaluation",
+    "section": "The naive baselines you must beat",
+    "text": "The naive baselines you must beat\nBefore claiming victory with any model:\n\nNaive: \\hat{y}_{t+h} = y_t.\nSeasonal naive: \\hat{y}_{t+h} = y_{t+h-s} for seasonal period s.\nMean forecast: \\hat{y}_{t+h} = \\bar{y}.\nDrift forecast: naive plus a linear extrapolation.\n\nIf your SARIMA / Prophet / N-BEATS doesn’t beat all four on MAE or MASE, something is wrong — probably the training data isn’t representative, or you’re overfitting.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Forecast evaluation"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#the-honest-checklist",
+    "href": "lectures/05-evaluation.html#the-honest-checklist",
+    "title": "5 · Forecast evaluation",
+    "section": "The honest checklist",
+    "text": "The honest checklist\n\nTime-ordered split (expanding or sliding window).\nMultiple backtest folds (not a single train/test).\nReport MAE + MASE (and relative to a naive baseline).\nReport prediction-interval empirical coverage.\nReport runtime — some neural models don’t justify their complexity in production.\nShow a residuals plot — if they aren’t white noise, model is misspecified.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Forecast evaluation"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#return",
+    "href": "lectures/05-evaluation.html#return",
+    "title": "5 · Forecast evaluation",
+    "section": "Return",
+    "text": "Return\nTo course home · or try Lab 1 · ARIMA forecast end-to-end",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Forecast evaluation"
+    ]
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About this course",
+    "section": "",
+    "text": "An upper-undergraduate / graduate / professional course on Time Series Analysis and Forecasting, delivered open-access by AIRINA Labs.",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#scope-and-audience",
+    "href": "about.html#scope-and-audience",
+    "title": "About this course",
+    "section": "",
+    "text": "An upper-undergraduate / graduate / professional course on Time Series Analysis and Forecasting, delivered open-access by AIRINA Labs.",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#prerequisites",
+    "href": "about.html#prerequisites",
+    "title": "About this course",
+    "section": "Prerequisites",
+    "text": "Prerequisites\n\n\n\nTopic\nLevel needed\n\n\n\n\nStatistics\nStandard inference, likelihood, hypothesis testing\n\n\nProbability\nExpectations, variances, basic distributions\n\n\nLinear algebra\nVectors, matrices — Kalman filter needs it\n\n\nPython\npandas + numpy fluent",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#software",
+    "href": "about.html#software",
+    "title": "About this course",
+    "section": "Software",
+    "text": "Software\npip install numpy pandas matplotlib statsmodels scikit-learn\n# Optional:\npip install pmdarima prophet arch darts\nCore labs use only numpy / pandas / statsmodels — no heavy deps.",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#why-statsmodels-not-just-scikit-learn",
+    "href": "about.html#why-statsmodels-not-just-scikit-learn",
+    "title": "About this course",
+    "section": "Why statsmodels (not just scikit-learn)",
+    "text": "Why statsmodels (not just scikit-learn)\nscikit-learn’s time-series support is thin — no ARIMA, no state-space, no proper validation splits. statsmodels has the full classical statistical stack: ARIMA, SARIMAX, VAR, state-space, unobserved components, cointegration. It is the right tool for Lectures 2–3.\nFor modern neural methods, we point to darts and native PyTorch (see DL course).",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#licence",
+    "href": "about.html#licence",
+    "title": "About this course",
+    "section": "Licence",
+    "text": "Licence\n\nContent: CC BY 4.0\nCode: MIT",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#citation",
+    "href": "about.html#citation",
+    "title": "About this course",
+    "section": "Citation",
+    "text": "Citation\n@misc{airina2026ts,\n  title        = {Time Series},\n  author       = {{AIRINA Labs}},\n  year         = {2026},\n  howpublished = {\\url{https://airina-labs.github.io/time-series/}}\n}",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#related",
+    "href": "about.html#related",
+    "title": "About this course",
+    "section": "Related",
+    "text": "Related\n\nSister sites: ML · DL · NLP · RL · Bayesian Statistics · MLOps · TDA · Linear Algebra with Julia · Numerical Analysis with Python\nTime Series PDF notes (FR + EN)",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "exercises.html",
+    "href": "exercises.html",
+    "title": "Exercises",
+    "section": "",
+    "text": "The exercises are graded easy / medium / hard and tagged by lecture. Solutions sit behind an expandable Show solution fold — try to write yours down first. Items marked open have no single correct answer; a satisfactory response is graded on the quality of the argument, not a numeric match.",
+    "crumbs": [
+      "Overview",
+      "Exercises"
+    ]
+  },
+  {
+    "objectID": "exercises.html#the-bank",
+    "href": "exercises.html#the-bank",
+    "title": "Exercises",
+    "section": "The bank",
+    "text": "The bank\n\nExercise 01 · Lecture 1 — The TS problem · medium · definition\nDefine weak (covariance) stationarity for a time series \\{X_t\\}. Why is stationarity important for most classical time-series methods?\n\n\nShow solution\n\nA time series \\{X_t\\} is weakly stationary if: 1. \\mathbb{E}[X_t] = \\mu is constant in t. 2. \\operatorname{Var}(X_t) = \\sigma^2 &lt; \\infty is constant in t. 3. \\operatorname{Cov}(X_t, X_{t+h}) = \\gamma(h) depends only on the lag h, not on t.\n(Strong stationarity additionally requires the entire joint distribution to be time-translation invariant; weak stationarity is almost always what’s used in practice.)\nWhy it matters. ARMA / ARIMA / state-space models assume the data-generating process has constant statistical properties over the fitting window. Non-stationary data has shifting mean or variance; a linear model fit on it extrapolates wildly, and parameter estimates have no asymptotic justification. Differencing (the “I” in ARIMA) turns many non-stationary series into stationary ones before fitting. Modern deep-learning methods (N-BEATS, TFT) relax this by learning the drift directly, but even they benefit from standardisation.\nVisual check. Plot the rolling mean and rolling variance over time. If either drifts systematically, the series isn’t stationary.\n\n\n\nExercise 02 · Lecture 1 — The TS problem · medium · diagnostic\nWhat does the ACF (autocorrelation function) of a time series tell you? Contrast the signatures of (a) pure white noise, (b) AR(1), (c) MA(1).\n\n\nShow solution\n\nThe ACF \\rho(h) = \\operatorname{Corr}(X_t, X_{t+h}) measures linear dependence between the series and its lagged copy.\n\nWhite noise. \\rho(h) = 0 for all h \\ne 0 (in population; sample ACF is near-zero within \\pm 2/\\sqrt{n} confidence bands). If your residuals look like this, your model captured the signal.\nAR(1) with |\\phi| &lt; 1. \\rho(h) = \\phi^h. Exponential decay. A large positive \\phi gives a slowly decaying ACF; a negative \\phi gives oscillating decay (alternating signs).\nMA(1). \\rho(1) = \\theta/(1+\\theta^2), and \\rho(h) = 0 for h \\ge 2. One spike at lag 1, zero thereafter — “cut-off” pattern.\n\nPedagogical pair. ACF alone can’t distinguish AR and MA with similar first-lag correlations; the PACF (partial ACF) resolves this: PACF of AR(p) cuts off at lag p; PACF of MA(q) decays. The joint ACF-vs-PACF pattern is the classical Box-Jenkins order-identification rule.\n\n\n\nExercise 03 · Lecture 2 — ARIMA · medium · model\nAn ARIMA(p, d, q) model has three parameters. State what each controls, and write out the ARIMA(1, 1, 1) model equation.\n\n\nShow solution\n\n\np: number of autoregressive lags. Controls how much past values influence the present directly.\nd: order of differencing. d = 1 means model the first differences Y_t = X_t - X_{t-1}; d = 2 means second differences. Removes polynomial trends.\nq: number of moving-average lags. Controls how much past errors influence the present.\n\nARIMA(1, 1, 1). Let \\nabla X_t = X_t - X_{t-1}. The model: \n\\nabla X_t = \\phi_1 \\nabla X_{t-1} + \\varepsilon_t + \\theta_1 \\varepsilon_{t-1},\n where \\varepsilon_t \\sim \\text{WN}(0, \\sigma^2). One AR term on the differenced series, one MA term, plus the differencing.\nInterpretation. ARIMA(0,1,0) is a random walk. ARIMA(0,1,1) is an exponentially-smoothed level (Holt-Winters relative). ARIMA(1,0,0) is just AR(1) — no differencing, so assumes the raw series is stationary. The “I” is a data transformation, not an architectural choice.\n\n\n\nExercise 04 · Lecture 2 — ARIMA · medium · practice\nYour time series has a clear upward linear trend. You apply first differencing and the resulting series is stationary. Explain what first differencing does mathematically, and name one situation where second differencing is needed.\n\n\nShow solution\n\nFirst differencing. Define \\nabla X_t = X_t - X_{t-1}. If X_t = a + bt + \\varepsilon_t (linear trend + noise), then \\nabla X_t = b + \\nabla \\varepsilon_t — a constant plus white noise if \\varepsilon_t was already stationary. First differencing removes polynomial trends of degree \\le 1.\nWhen second differencing. If X_t = a + bt + ct^2 + \\varepsilon_t (quadratic trend), \\nabla X_t = b + 2ct + c + \\nabla \\varepsilon_t — still has a linear trend 2ct! Second differencing \\nabla^2 X_t kills the quadratic. Rule: differencing of order d removes polynomial trends up to degree d.\nSigns of over-differencing. Over-differencing introduces MA structure in the residuals (negative autocorrelation at lag 1). If a first difference looks stationary, don’t difference twice; use the ARMA(p, q) part of the model for finer structure instead.\nAlternative to differencing. If the trend is deterministic (truly a + bt), fit a regression with time as a feature and model the residuals. If the trend is stochastic (random walk), differencing is the right move — regression on t fits noise.\n\n\n\nExercise 05 · Lecture 3 — State space · medium · formulation\nWrite the general linear state-space form of a time series model. Explain each component and name one benefit over ARIMA.\n\n\nShow solution\n\nState-space model.\nObservation equation: y_t = H_t \\alpha_t + \\varepsilon_t with \\varepsilon_t \\sim \\mathcal{N}(0, R_t).\nState equation: \\alpha_t = T_t \\alpha_{t-1} + \\eta_t with \\eta_t \\sim \\mathcal{N}(0, Q_t).\n\ny_t \\in \\mathbb{R}^p: observed data.\n\\alpha_t \\in \\mathbb{R}^m: unobserved state.\nH_t: observation matrix (projects state to observation).\nT_t: state transition matrix.\nR_t, Q_t: covariance matrices (observation noise, state noise).\n\nARIMA can be written as a state-space model; the state is the AR-latent-shocks vector.\nBenefits over ARIMA: 1. Missing data handled naturally — just skip the observation update at missing timesteps; the state evolves on its own. 2. Time-varying coefficients — T_t, H_t can depend on t; harder to express in ARIMA. 3. Direct modeling of unobserved components — level, trend, seasonality each as a state variable; interpretable decomposition without having to invert ARIMA coefficients. 4. Multivariate extension is natural — matrix forms generalise without rewriting the model.\nInference. The Kalman filter computes p(\\alpha_t | y_{1:t}) in closed form for linear Gaussian models; for non-linear/non-Gaussian, use particle filters or EKF/UKF. Statsmodels (sm.tsa.UnobservedComponents) and pykalman are standard Python libraries.\n\n\n\nExercise 06 · Lecture 3 — State space · hard · kalman\nWhat problem does the Kalman filter solve? Write the two main update equations (predict step and update step) at a high level.\n\n\nShow solution\n\nProblem. Given a linear Gaussian state-space model and observations y_1, \\ldots, y_t, compute the posterior p(\\alpha_t | y_{1:t}) — specifically its mean and covariance — recursively, without storing all past data.\nPredict step (use t-1 posterior to predict t): \n\\hat\\alpha_{t|t-1} = T_t \\hat\\alpha_{t-1|t-1}, \\qquad P_{t|t-1} = T_t P_{t-1|t-1} T_t^\\top + Q_t.\n\nUpdate step (incorporate observation y_t): \nK_t = P_{t|t-1} H_t^\\top (H_t P_{t|t-1} H_t^\\top + R_t)^{-1},\n \n\\hat\\alpha_{t|t} = \\hat\\alpha_{t|t-1} + K_t (y_t - H_t \\hat\\alpha_{t|t-1}), \\qquad P_{t|t} = (I - K_t H_t) P_{t|t-1}.\n\nInterpretation. - K_t is the Kalman gain: how much we trust the new observation vs the prior. When R_t is small (observation precise), K_t \\to H_t^{-1} — trust the observation. When R_t is large, K_t \\to 0 — stick with the prediction. - The update is a weighted mean, with weights reflecting precision ratios.\nWhy it’s exact. Linear Gaussian models have conjugate updates; the posterior stays Gaussian at every step, parameterised by (\\hat\\alpha_{t|t}, P_{t|t}). For non-Gaussian / non-linear models, you need approximations (EKF, UKF, particle filters).\n\n\n\nExercise 07 · Lecture 4 — Modern methods · medium · comparison\nProphet (Taylor & Letham 2018) is a popular forecasting library. In three sentences each, state (a) what Prophet does well, and (b) when it fails.\n\n\nShow solution\n\n(a) What Prophet does well. It’s an additive model with trend + seasonality + holiday components, fit via Stan. The main strengths: usable out-of-the-box for daily business data with yearly/weekly seasonality; handles missing data and outliers gracefully; produces interpretable component plots (trend, seasonal effects, holiday effects) rather than a black-box prediction. For “I have daily sales and need a forecast by Friday,” it’s unbeatable in time-to-first-result.\n(b) When it fails. Prophet’s trend model is piecewise-linear with knots — it struggles with smooth non-linear trends, strong auto-correlation at short lags, and series where the seasonality pattern itself drifts (e.g., Covid-era shopping patterns). It assumes additive (sometimes multiplicative) seasonal components; interacting seasonalities (daily × weekly × yearly in e-commerce) require careful configuration. It also under-performs classical ARIMA / ETS on univariate series with strong ARMA structure — simple models with careful parameter tuning beat it on clean time series.\nRule of thumb. Prophet wins on business / operational forecasting at daily granularity with messy real-world artefacts. For high-frequency data, financial time series, or anything where the seasonality is subtle — reach for state-space models (statsmodels, pykalman) or deep methods (N-BEATS, TFT).\n\n\n\nExercise 08 · Lecture 4 — Modern methods · medium · deep\nName three deep-learning approaches to time-series forecasting and one practical limitation of each.\n\n\nShow solution\n\n\nN-BEATS / N-HiTS (Oreshkin et al. 2020, Challu et al. 2023). Residual blocks projecting onto learnable basis functions; strong on medium-sample univariate forecasting. Limitation. Trained on single-series: needs enough historical points per series; small-sample series require meta-learning / transfer tricks.\nTemporal Fusion Transformer (TFT; Lim et al. 2019). Attention over past and known future covariates; handles categorical static features, known future inputs (promotions), and quantile outputs. Limitation. Training complexity is high for many series; inference latency can block real-time use unless distilled.\nState-space + neural hybrids (DeepState, Gaussian-process-structured RNNs, diffusion time-series models). Combine classical structure with learned representations. Limitation. Often don’t beat Prophet or N-BEATS on standard benchmarks; the engineering overhead outweighs the gains for most practical forecasting.\n\nHonest overview (2024-2026). For most business forecasting, classical methods + careful validation win. Deep methods shine for: (a) very many series with shared patterns (retail across thousands of SKUs — hierarchical pooling), (b) multi-horizon with external covariates (energy load with weather, calendar, holidays), (c) long sequences where attention’s quadratic cost is tolerable. For a single time series with 500 observations: statsmodels ARIMA will almost always match or beat.\n\n\n\nExercise 09 · Lecture 5 — Evaluation · medium · validation\nWhy can’t you use a random train/test split on time-series data? What’s the right alternative?\n\n\nShow solution\n\nThe problem. Random split means the model sees timestamps t_1, t_7, t_3, t_{10} in training and must predict t_2, t_4, t_5 in test. But the model implicitly uses information from the future when learning — a future spike correlates with past values that the model has access to, so learning the “wrong direction” is penalty-free. Test performance is artificially inflated; it does not estimate the out-of-sample forecasting error that production will face.\nThe right split: walk-forward (expanding or rolling window).\n\nExpanding window. Train on t_1, \\ldots, t_k; test on t_{k+1}, \\ldots, t_{k+h} (forecast horizon h). Then train on t_1, \\ldots, t_{k+h}; test on t_{k+h+1}, \\ldots, t_{k+2h}. Average test error over windows.\nRolling window. Fixed-size training window slides forward; test window follows. Preferred when the data-generating process might drift over time (long-ago data is less relevant).\n\nExpanding is usually the right default unless you have a strong prior that early history is uninformative. statsmodels.tsa.model_selection.TimeSeriesSplit and sktime.forecasting.model_selection.ExpandingWindowSplitter are the standard Python tools.\nCommon forecasting bug. Shuffled k-fold CV for “time-series classification” (e.g., does an EEG window contain seizure onset) — technically different task, same sin. If the windows are drawn from the same recordings, leakage is severe. Use group k-fold at recording level, then temporal split within each.\n\n\n\nExercise 10 · Lecture 5 — Evaluation · medium · metrics\nMAPE (Mean Absolute Percentage Error) is a common forecasting metric. Name three failure modes of MAPE and recommend a better metric.\n\n\nShow solution\n\n\\text{MAPE} = \\frac{1}{n} \\sum_t |y_t - \\hat y_t| / |y_t|.\nFailure modes: 1. Undefined at zero. If y_t = 0, MAPE is infinite. For series that can be zero (e.g., daily sales of niche SKUs with zero-days), MAPE is simply not computable. 2. Asymmetric penalty. Under-forecasting (e.g., \\hat y = 50, y = 100) gives APE = 50%. Over-forecasting (e.g., \\hat y = 150, y = 100) gives APE = 50%. Mathematically symmetric — but a 100% under-forecast (\\hat y = 0, y = 100) gives APE = 100%, while a 100% over-forecast (\\hat y = 200, y = 100) also gives 100%. However, you can never have an APE &gt; 100% from under-forecasting, but APE can grow arbitrarily from over-forecasting. Net: MAPE favors under-forecasting. 3. Scale-unaware for small values. APE is huge when y is near zero even if the absolute error is tiny.\nBetter metrics: - sMAPE (symmetric MAPE): \\text{sMAPE} = \\frac{1}{n} \\sum_t |y_t - \\hat y_t| / (|y_t| + |\\hat y_t|)/2. Fixes asymmetry; still problematic at zero. - MASE (Mean Absolute Scaled Error; Hyndman & Koehler 2006): \\text{MASE} = \\frac{\\text{MAE}}{\\text{MAE of naive forecast}}. Scale-free, well-defined at zero, interpretable (&lt; 1 beats naive). Current recommended default for forecasting benchmarks. - RMSE or MAE on log(y+1) — for strictly positive series with multiplicative structure.\nRule. Use MASE as the primary metric and report RMSE as secondary. Never use MAPE alone.\n\n\n\nExercise 11 · Lecture 5 — Evaluation · hard · backtesting\nName four pitfalls in backtesting a forecasting model, especially in finance.\n\n\nShow solution\n\n\nLook-ahead bias. A feature uses information from the future. Example: computing “normalised price” by dividing by the series mean — if the mean is over the entire history, each training point implicitly knows the future mean. Fix: strict point-in-time features; expanding().mean().shift(1) in pandas.\nSurvivorship bias. The data only includes entities that still exist. Example: backtesting a stock-picking model on the S&P 500 constituents as of today — not as of the training date. The entities that failed are missing from the data; the model inherits a positive bias. Fix: use a point-in-time universe.\nOverfitting via multiple-comparisons. You try 100 feature configurations; the best one has MAPE 3% lower than the baseline. Statistical significance disappears when you correct for the 100 tries (Bonferroni, deflated Sharpe ratio for financial strategies). Fix: pre-register hypotheses, or use a formal multiple-testing correction.\nBacktest-to-production performance gap. Backtest assumes you could trade at observed prices with no market impact; real trading moves prices. Transaction costs and slippage eat the edge. Fix: realistic cost model, implementation shortfall, and ideally live paper-trading before capital deployment.\n\nBonus fifth pitfall. Non-stationarity across the backtest window. A strategy that worked 2000-2010 may fail 2020-2024 because market microstructure changed. Backtest multiple regimes; regime-specific validation is essential for anything non-trivial.\n\n\n\nExercise 12 · Lab 1 — ARIMA forecast · medium · tuning\nIn the ARIMA forecast lab, auto_arima from pmdarima selected ARIMA(2, 1, 1) on your series. You forecast 30 steps ahead and the confidence intervals balloon rapidly. Why, and what can you do?\n\n\nShow solution\n\nWhy the CIs balloon. ARIMA forecast variance accumulates with horizon: \\operatorname{Var}(\\hat y_{t+h}) \\to \\infty as h \\to \\infty for integrated series (because of the random-walk component from differencing). For ARIMA(p, 1, q), the CI widens roughly like \\sigma \\sqrt{h} for small h and faster for longer horizons as the AR component contributes. This is a correct property — long-horizon forecasts genuinely are uncertain — not a bug to fix.\nWhat to do: 1. Shorter horizons where business decisions happen. If your product needs 1-week-ahead forecasts, don’t optimize or display 30-week-ahead predictions. The CI is honest; respect it. 2. External information. If you have known-future covariates (holidays, planned marketing, weather forecasts), move to SARIMAX or TFT — the covariates reduce the growing uncertainty by replacing noise with observed structure. 3. Ensembles or hierarchical forecasts. Average multiple competing models; often the combined point forecast has narrower intervals than any single one. Hierarchical forecasting (forecast at multiple aggregation levels, reconcile) stabilises long-horizon trends. 4. Probabilistic framing. If you need distributions, not point forecasts, embrace the wide CI: “there is 50% probability of being in [X, Y] 30 steps ahead.” Decision-makers can plan for uncertainty; they can’t plan for a point forecast that pretends to be certain.\nWhat NOT to do. Shrink CIs artificially by using a model with lower in-sample residual variance — that’s overfitting the historical noise, and the honest out-of-sample variance will still be wide. The uncertainty is in the data, not in the model specification.\n\n\n\nReturn to the course home.",
+    "crumbs": [
+      "Overview",
+      "Exercises"
     ]
   }
 ]
