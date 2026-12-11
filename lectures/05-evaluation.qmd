@@ -1,91 +1,222 @@
 ---
 title: "5 · Forecast evaluation"
-subtitle: "Backtesting, metrics, interval calibration — what tutorials routinely skip"
+subtitle: "Walk-forward validation, MASE, pinball loss, interval coverage, and the backtesting pitfalls that invalidate most reported results"
+description: "How to evaluate a forecast honestly — walk-forward backtesting, scale-free metrics (MASE, sMAPE), quantile loss, prediction-interval coverage, and the Diebold–Mariano / Giacomini–White tests for comparing forecasters."
 ---
 
-::: {.callout-warning}
-### Status
-Draft outline — expanding with reliability-diagram example.
-:::
+## What you'll get from this lecture
+
+By the end of this page you'll be able to:
+
+- Explain why random $k$-fold cross-validation is invalid for time series, and set up walk-forward (rolling-origin) validation correctly.
+- Choose between MAE, RMSE, MAPE, sMAPE, and MASE — knowing the failure mode of each — and justify MASE as the scale-free default.
+- Evaluate probabilistic forecasts with pinball loss and prediction-interval coverage, not just point error.
+- Recognise look-ahead bias, survivorship bias, and multiple-comparisons inflation in backtests, and name the Diebold–Mariano and Giacomini–White tests for formal forecast comparison.
 
 ## The one rule
 
-**Never shuffle a time series.** Random splits leak the future into the past. Every validation strategy for time series preserves temporal order.
+**Never shuffle a time series.** Random $k$-fold cross-validation picks training points from both before and after the validation points. Your model then sees the future when learning to predict the past. Every metric computed on such a split is inflated, often by orders of magnitude.
 
-## Backtesting with rolling origin
+The fix: every validation strategy for time series preserves the temporal order. Training data always precedes validation data on the timeline.
 
-Three valid validation schemes:
+## Walk-forward (rolling-origin) validation
 
-### Fixed holdout
+Three valid schemes. All of them cut the series at a sequence of origins $T_0 < T_1 < \cdots < T_K$ and evaluate forecasts made *at* each origin against actuals *after* it.
 
-Simple train / test split by time. The test set is the final slice of the series. Fine for a first-pass evaluation, but you get one test set, one number.
+**Fixed-holdout split.** Train on $y_{1:T_0}$, forecast on $y_{T_0+1:T}$, score. One split, one number. Fine for a sanity check; statistically unreliable for choosing between models.
 
-### Expanding-window (growing train set)
+**Expanding-window (growing training set).** The canonical backtest:
+$$
+\text{for } k = 0, 1, \ldots, K: \quad \text{train on } y_{1:T_k}, \; \text{forecast } y_{T_k+1:T_k+h}, \; \text{score.}
+$$
+Averages errors over $K+1$ origins — much more statistically informative than a single split. Training set grows each step, which matches the production setup where you retrain periodically with all accumulated data.
 
-- Train on $y_{1:T_0}$, forecast $h$ steps ahead, measure.
-- Extend: train on $y_{1:T_0 + 1}$, forecast $h$ steps, measure.
-- Repeat to the end of the series.
+**Sliding-window (fixed-size training set).** Same cadence, but drop the oldest observations each step so the training window has fixed length. Use when old data is no longer representative of the present — regime changes, concept drift, pandemics, business pivots.
 
-Averages $T - T_0 - h + 1$ forecast errors — far more statistically informative than a single split.
+A worked example in `sklearn` and `statsforecast`:
 
 ```python
+import numpy as np
+import pandas as pd
 from sklearn.model_selection import TimeSeriesSplit
-tscv = TimeSeriesSplit(n_splits=5, test_size=12)
+from statsforecast import StatsForecast
+from statsforecast.models import AutoARIMA, SeasonalNaive
+
+# sklearn-style: expanding window on a single series
+y = pd.Series(...)  # your series, time-indexed
+tscv = TimeSeriesSplit(n_splits=10, test_size=24)
+errors = []
 for train_idx, test_idx in tscv.split(y):
-    ...
+    y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+    # fit your model on y_train, forecast test_size steps
+    y_hat = your_model_fit_and_predict(y_train, h=len(test_idx))
+    errors.append(np.abs(y_test.values - y_hat).mean())
+print(f"Mean MAE across {len(errors)} folds: {np.mean(errors):.3f} ± {np.std(errors):.3f}")
+
+# statsforecast: built-in cross_validation across many series in parallel
+df = pd.DataFrame({"unique_id": ..., "ds": ..., "y": ...})
+sf = StatsForecast(models=[AutoARIMA(season_length=12), SeasonalNaive(season_length=12)],
+                   freq="M", n_jobs=-1)
+cv_df = sf.cross_validation(df=df, h=12, step_size=12, n_windows=5)
 ```
 
-### Sliding-window (fixed-size train set)
+`statsforecast.cross_validation` is the production tool — it parallelises across series, uses expanding windows by default, and returns a tidy DataFrame of (cutoff, horizon, model, forecast, actual) that you can score with any metric.
 
-Same as expanding, but drop the oldest observations each step. Use when old data is no longer representative (regime changes, concept drift).
+## Point-forecast metrics, and when each one lies
 
-## Metrics that actually measure what you care about
+| Metric | Formula | Scale | Fails on |
+|---|---|---|---|
+| **MAE** | $\tfrac{1}{h} \sum_t \lvert y_t - \hat y_t \rvert$ | series units | cross-series comparison |
+| **RMSE** | $\sqrt{\tfrac{1}{h} \sum_t (y_t - \hat y_t)^2}$ | series units | outlier-heavy series (over-penalises big errors) |
+| **MAPE** | $\tfrac{100}{h} \sum_t \lvert (y_t - \hat y_t) / y_t \rvert$ | percent | $y_t \to 0$ (explodes); asymmetric under/over-forecast |
+| **sMAPE** | $\tfrac{100}{h} \sum_t \lvert y_t - \hat y_t \rvert / \big(\tfrac{\lvert y_t \rvert + \lvert \hat y_t \rvert}{2}\big)$ | percent | still asymmetric; undefined when $y_t = \hat y_t = 0$ |
+| **MASE** | $\tfrac{1}{h} \sum_t \lvert y_t - \hat y_t \rvert \;/\; \tfrac{1}{T-s} \sum_{t=s+1}^T \lvert y_t - y_{t-s} \rvert$ | unitless | — (robust default) |
 
-| Metric | Formula | When |
-|---|---|---|
-| **MAE** | $\frac{1}{h}\sum |y_t - \hat{y}_t|$ | Robust, intuitive, scale-dependent |
-| **RMSE** | $\sqrt{\frac{1}{h}\sum (y_t - \hat{y}_t)^2}$ | Penalises big errors, scale-dependent |
-| **MAPE** | $\frac{100}{h}\sum \frac{|y_t - \hat{y}_t|}{|y_t|}$ | Scale-free, but breaks on $y_t = 0$ |
-| **SMAPE** | $\frac{100}{h}\sum \frac{|y_t - \hat{y}_t|}{(|y_t| + |\hat{y}_t|)/2}$ | Bounded, handles zeros |
-| **MASE** | MAE scaled by in-sample naive-forecast MAE | Scale-free, no divide-by-zero, portable across series |
+**MAPE is a trap** despite its popularity. Three independent failures:
 
-**MASE** (Mean Absolute Scaled Error, Hyndman 2006) is the recommended default for cross-series comparison. Interpretation: MASE < 1 means your forecast beats a naive baseline; MASE > 1 means you're worse than doing nothing.
+1. **Division by zero** when the target is zero or near-zero — common in intermittent demand, retail SKUs, financial returns.
+2. **Asymmetric penalty.** A forecast of $0.5 y$ when the truth is $y$ gives MAPE $= 50\%$. A forecast of $2y$ when the truth is $y$ gives MAPE $= 100\%$. Over-forecasts are penalised more than under-forecasts of equal absolute magnitude. This systematically rewards under-forecasting models.
+3. **Not comparable across series.** MAPE $= 10\%$ on a series with mean 10 is a very different error than MAPE $= 10\%$ on a series with mean $10^6$.
 
-## Interval calibration (the under-reported metric)
+**sMAPE** (symmetric MAPE) tries to fix the asymmetry but introduces new quirks — it's bounded in $[0, 200\%]$ but still undefined at $y = \hat y = 0$, and the "symmetry" is only approximate.
 
-Point forecasts are half the story. **Prediction intervals** matter equally — for risk management, capacity planning, honest reporting.
+**MASE** (Hyndman & Koehler 2006 *IJF* 22(4):679–688) solves most of these:
+$$
+\mathrm{MASE} = \frac{\tfrac{1}{h} \sum_{t=T+1}^{T+h} \lvert y_t - \hat y_t \rvert}{\tfrac{1}{T-s} \sum_{t=s+1}^{T} \lvert y_t - y_{t-s} \rvert},
+$$
+where $s$ is the seasonal period ($s = 1$ for non-seasonal, $s = 12$ for monthly, etc.). The denominator is the in-sample MAE of the seasonal-naive forecast — a scale-free unit of "what the stupidest reasonable baseline gets."
 
-A 95% prediction interval should contain the actual observed value **95% of the time** (over many backtest folds). Measure this: compute the empirical coverage rate; compare to the nominal level.
+- **MASE $< 1$**: your forecast beats seasonal-naive in-sample scaling.
+- **MASE $> 1$**: you're worse than doing nothing.
+- No division-by-zero problem (unless the series is literally constant, in which case there's nothing to forecast).
+- Portable across series with different scales — meaningfully averageable in cross-series panels.
+
+Use MASE as the default cross-series metric. Report MAE or RMSE alongside for interpretability on a single series. Report MAPE only when stakeholders demand it, and only when the series is strictly bounded away from zero.
+
+## Probabilistic forecasts: pinball loss and coverage
+
+Point forecasts are the median (or mean) of the forecast distribution; they tell you nothing about uncertainty. For risk management, capacity planning, and any honest reporting, you need **probabilistic** forecasts — quantiles or full predictive distributions.
+
+**Pinball loss** (quantile loss) is the proper scoring rule for a single quantile $\tau$:
+$$
+\rho_\tau(y, \hat q) = \begin{cases} \tau (y - \hat q) & \text{if } y \ge \hat q, \\ (1 - \tau)(\hat q - y) & \text{if } y < \hat q. \end{cases}
+$$
+
+Minimised in expectation by $\hat q = $ the $\tau$-quantile of $y$'s distribution. Report pinball loss at a grid of quantiles (e.g., $0.1, 0.25, 0.5, 0.75, 0.9$) and sum over them for a one-number summary — this is the **CRPS** (continuous ranked probability score) in discrete form.
+
+**Prediction-interval coverage.** For a nominal $(1-\alpha)$ interval $[\hat q_{\alpha/2}, \hat q_{1-\alpha/2}]$, the empirical coverage across backtest folds should be close to $1-\alpha$:
+$$
+\widehat{\text{coverage}} = \frac{1}{K} \sum_{k=1}^{K} \mathbf{1}\!\big[\hat q_{\alpha/2}^{(k)} \le y^{(k)} \le \hat q_{1-\alpha/2}^{(k)}\big].
+$$
+
+A well-calibrated 95% interval has empirical coverage in roughly $[0.93, 0.97]$. **Under-coverage** (empirical $<$ nominal) means your intervals are too narrow — overconfident forecasts. **Over-coverage** means intervals are too wide — forecasts are honest but uninformative.
 
 ```python
-inside = ((y_test >= lower) & (y_test <= upper)).mean()
-print(f"Nominal: 95%, empirical: {inside:.1%}")
+inside = ((y_test >= lower) & (y_test <= upper)).astype(float)
+coverage = inside.mean()
+width = (upper - lower).mean()
+print(f"95% interval: empirical coverage = {coverage:.1%}, mean width = {width:.2f}")
 ```
 
-A well-calibrated 95% interval has empirical coverage 94–96%. Under-coverage means over-confident intervals (too narrow). Over-coverage means under-confident (too wide; forecasts are "useless but honest").
+Report *both* coverage and width. Coverage alone doesn't distinguish "well-calibrated" from "trivially wide." The honest comparison is the pair.
 
-Most published forecasts don't report this. Yours should.
+Most published forecasting papers report point accuracy only. Yours should report pinball loss (or CRPS) and coverage-width pairs at your target nominal level. This is the single most underweighted part of the forecasting literature.
 
-## The naive baselines you must beat
+## Backtesting pitfalls
 
-Before claiming victory with any model:
+**Look-ahead bias.** Any feature in your model that uses future information leaks performance. Classic cases:
 
-1. **Naive**: $\hat{y}_{t+h} = y_t$.
-2. **Seasonal naive**: $\hat{y}_{t+h} = y_{t+h-s}$ for seasonal period $s$.
-3. **Mean forecast**: $\hat{y}_{t+h} = \bar{y}$.
-4. **Drift forecast**: naive plus a linear extrapolation.
+- Using the full-sample mean / std for normalisation (should be computed from training data only, recomputed per fold).
+- Using *actual* future values of exogenous covariates when the model will only have *forecasted* values in production. If your model uses next week's weather, make sure you compare against a system that also forecasts next week's weather.
+- Hyperparameter tuning across folds that peeks at the test-set results.
 
-If your SARIMA / Prophet / N-BEATS doesn't beat all four on MAE or MASE, something is wrong — probably the training data isn't representative, or you're overfitting.
+The fix: every transform is fit on training data only, every feature is causal (uses only data available at prediction time), every tuning decision uses an inner validation fold, not the backtest fold.
 
-## The honest checklist
+**Survivorship bias** (finance especially). If your universe of series is "all stocks in the S&P 500 today," you've excluded every stock that got delisted — exactly the bad outcomes a real backtest would include. Always build the universe *as of each backtest date*, including instruments that later disappeared.
 
-1. Time-ordered split (expanding or sliding window).
-2. Multiple backtest folds (not a single train/test).
-3. Report MAE + MASE (and relative to a naive baseline).
-4. Report prediction-interval empirical coverage.
-5. Report runtime — some neural models don't justify their complexity in production.
-6. Show a residuals plot — if they aren't white noise, model is misspecified.
+**Multiple-comparisons inflation.** Evaluate 50 hyperparameter configurations on the same backtest, pick the best, report its score. Even if all 50 were pure noise, the max of 50 noise scores is biased up. The fix: nested cross-validation (inner tuning fold + outer test fold) or a strict train/validation/test split in time.
 
-## Return
+**Backtest-to-production performance gap.** Even a clean backtest systematically over-estimates live performance because:
 
-To [course home](../index.qmd) · or try [Lab 1 · ARIMA forecast end-to-end](../labs/01-arima-forecast.qmd)
+- Transaction costs, market impact, and execution slippage aren't in the backtest.
+- The backtest sees clean, revised, final data; production sees messy real-time data.
+- The backtest's "universe" is more stable than production's (new series arrive, old ones churn).
+- Behavioural response to the forecast changes the environment (a demand forecaster that drives pricing decisions shifts demand).
+
+A production forecaster typically delivers 30–70% of its backtest improvement over baseline in live operation. Discount accordingly in business cases.
+
+## Forecast comparison: Diebold–Mariano and Giacomini–White
+
+Suppose model A has MAE 2.1 and model B has MAE 2.0 on the same backtest. Is B actually better, or is the 0.1 difference within noise?
+
+**Diebold–Mariano (1995)** *Journal of Business and Economic Statistics* 13(3):253–263. Let $d_t = L(e_t^A) - L(e_t^B)$ be the per-period loss difference. Under the null that the two forecasts are equally accurate, $\mathbb{E}[d_t] = 0$. The DM test statistic is
+$$
+\text{DM} = \frac{\bar d}{\sqrt{\widehat{\mathrm{Var}}(\bar d)}}, \qquad \bar d = \frac{1}{h} \sum_{t=1}^h d_t,
+$$
+where $\widehat{\mathrm{Var}}(\bar d)$ uses a HAC (Newey–West) estimator to account for autocorrelation in the loss differential. Approximately $\mathcal{N}(0, 1)$ under the null.
+
+Caveat: DM assumes the forecasts are produced by *fixed* models — not models re-estimated each period on expanding windows (which is what backtests actually do). For that setting:
+
+**Giacomini–White (2006)** *Econometrica* 74(6):1545–1578. Extends DM to the realistic setting where both models are re-estimated at each origin on expanding/rolling windows. The test statistic has the same form but the null hypothesis is "conditional predictive ability" — accounting for the estimation uncertainty.
+
+Use Giacomini–White for any backtest with re-estimation. The `arch` Python package implements both tests (`arch.compare.dm_test`); R's `forecast::dm.test` does DM but not GW — you typically have to implement GW yourself.
+
+```python
+import numpy as np
+from scipy.stats import norm
+
+def diebold_mariano(e1: np.ndarray, e2: np.ndarray, h: int = 1, loss="mse") -> dict:
+    """DM test with Newey-West HAC variance; e1, e2 are per-period errors."""
+    if loss == "mse":
+        d = e1**2 - e2**2
+    elif loss == "mae":
+        d = np.abs(e1) - np.abs(e2)
+    else:
+        raise ValueError(loss)
+    T = len(d)
+    gamma0 = np.var(d, ddof=0)
+    gammas = [np.cov(d[k:], d[:-k], ddof=0)[0, 1] for k in range(1, h)]
+    long_run_var = gamma0 + 2 * sum(gammas)
+    dm_stat = d.mean() / np.sqrt(long_run_var / T)
+    p = 2 * (1 - norm.cdf(abs(dm_stat)))
+    return {"dm": dm_stat, "p_value": p, "mean_diff": d.mean()}
+```
+
+## The honest evaluation checklist
+
+Before publishing or shipping a forecasting result:
+
+1. **Time-ordered splits only.** No random shuffling, anywhere in the pipeline.
+2. **Multiple backtest folds** (expanding or sliding window, $K \ge 5$). Not a single train/test split.
+3. **Compare against the naive baselines** that matter for your problem — at minimum, naive-last-value and seasonal-naive. If your fancy model doesn't beat them, you have a bug or a bad problem framing.
+4. **Report MAE and MASE** (and relative to a named baseline). Add RMSE if outliers matter. Avoid MAPE unless the audience demands it and the series is bounded away from zero.
+5. **Report pinball loss / CRPS and prediction-interval coverage-width pairs** for probabilistic forecasts. Coverage alone is insufficient.
+6. **Formal comparison test** (DM or GW) when claiming one model beats another. A 0.5% MASE reduction without a test is a rounding error, not a result.
+7. **Residual diagnostics.** If residuals show autocorrelation (Ljung–Box test), heteroskedasticity (visible fan in residual-vs-fitted plot), or structural breaks, your model is mis-specified — regardless of what the point metric says.
+8. **Runtime and compute cost.** Report wall-clock training and inference time. A 2% MASE improvement that costs 10× the training time rarely pays for itself.
+9. **Honest discussion of look-ahead and survivorship bias** sources, with the steps taken to avoid each.
+
+Most published forecasting results don't do 5–9. The ones that do are the ones worth trusting.
+
+## Honest caveats
+
+- **Metrics disagree.** A model that minimises MAE will usually not minimise RMSE; one that minimises pinball loss at $\tau = 0.5$ will not minimise pinball loss at $\tau = 0.9$. Pick the metric that matches the business loss function you actually care about — don't let the metric be the loss by accident.
+- **Backtests measure past, not future.** A model that beats baselines on 2019–2023 data is not guaranteed to beat them on 2024–2026 data. Regime changes break models; the most robust defense is simple models with few parameters, not more sophisticated ones.
+- **M4/M5 competition metrics have their own pathologies.** M4 uses an OWA (overall weighted average) of sMAPE and MASE normalised against two baselines. It's a specific scoring choice; different weightings would produce different winners. Be aware of the construction of any aggregate metric before interpreting it.
+- **Prediction-interval calibration is hard.** Even with a well-specified model, the asymptotic normal intervals often undercover — especially at tail quantiles and short samples. Prefer bootstrap or conformal methods for production intervals; pure parametric intervals are a last resort.
+
+## References
+
+- **Hyndman, Rob J. & George Athanasopoulos.** *Forecasting: Principles and Practice* (3rd ed.). OTexts, 2021. Free at <https://otexts.com/fpp3/>. Chapters 5 (toolbox) and 11 (advanced forecasting) are the standard reference for everything in this lecture.
+- **Hyndman, Rob J. & Anne B. Koehler.** "Another look at measures of forecast accuracy." *IJF* 22(4):679–688, 2006. The paper that introduced MASE with the full argument.
+- **Diebold, Francis X. & Roberto S. Mariano.** "Comparing predictive accuracy." *Journal of Business and Economic Statistics* 13(3):253–263, 1995.
+- **Giacomini, Raffaella & Halbert White.** "Tests of conditional predictive ability." *Econometrica* 74(6):1545–1578, 2006.
+- **Gneiting, Tilmann & Adrian E. Raftery.** "Strictly proper scoring rules, prediction, and estimation." *Journal of the American Statistical Association* 102(477):359–378, 2007. The reference on CRPS, log score, Brier score, and proper scoring in general.
+- **Makridakis, S., Spiliotis, E. & Assimakopoulos, V.** "The M4 competition." *IJF* 36(1):54–74, 2020.
+- **Makridakis, S., Spiliotis, E. & Assimakopoulos, V.** "The M5 accuracy competition." *IJF* 38(4):1325–1336, 2022.
+- **Taleb, Nassim Nicholas.** "A short note on P/E ratios." Working paper. On why rare-event metrics computed on backtests over-estimate out-of-sample performance.
+- **`statsforecast.cross_validation`** docs: <https://nixtlaverse.nixtla.io/statsforecast/docs/getting-started/cross_validation.html>.
+
+## Next
+
+Return to the [course home](../index.qmd) · or try [Lab 1 · ARIMA forecast end-to-end](../labs/01-arima-forecast.qmd).

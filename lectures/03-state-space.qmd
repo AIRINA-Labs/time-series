@@ -1,76 +1,175 @@
 ---
 title: "3 · State-space models and Kalman filtering"
-subtitle: "The modern framing — ARIMA and more as special cases"
+subtitle: "The modern framing — ARIMA, exponential smoothing, and dynamic regression as special cases"
+description: "Linear-Gaussian state-space models, the Kalman filter and RTS smoother derived from Bayes' rule, ARIMA and unobserved-components models in state-space form, and the EKF/UKF/particle-filter extensions for nonlinear/non-Gaussian settings."
 ---
 
-::: {.callout-warning}
-### Status
-Draft outline — full derivation + Kalman code to follow.
-:::
+## What you'll get from this lecture
 
-## The framing
+By the end of this page you'll be able to:
 
-A **state-space model** (SSM) factors a time series into an unobserved state that evolves, and observations that depend on the state:
+- Write a time series as a linear-Gaussian state-space model and identify the system matrices $(T_t, H_t, Q_t, R_t)$ for each classical decomposition.
+- Derive the Kalman filter's predict and update recursions from the properties of jointly Gaussian conditionals.
+- Cast an ARIMA$(p, d, q)$ model in state-space form and explain why `statsmodels.tsa.statespace.SARIMAX` is *faster*, not slower, than a pure ARMA implementation.
+- Pick between the extended Kalman filter, the unscented Kalman filter, and particle filters when the model is nonlinear or non-Gaussian — and know what each one actually assumes.
 
-**State equation**: $x_t = F_t x_{t-1} + w_t$, $w_t \sim \mathcal{N}(0, Q_t)$ ("how the hidden state evolves").
+## The general linear-Gaussian state-space model
 
-**Observation equation**: $y_t = H_t x_t + v_t$, $v_t \sim \mathcal{N}(0, R_t)$ ("what we actually see").
-
-The job: estimate $x_t$ (and future $y_t$) given observations $y_1, \ldots, y_t$.
-
-## Why state-space
-
-- **Universal framing.** ARIMA, exponential smoothing, structural time series, dynamic factor models — all cast as SSMs with different $(F, H, Q, R)$.
-- **Handles missing data trivially.** Just skip the observation equation for missing $t$.
-- **Handles non-stationary, time-varying, and multivariate seamlessly.**
-- **Provides natural uncertainty quantification** via the Kalman filter.
-
-## The Kalman filter
-
-For linear-Gaussian SSMs, the Kalman filter computes the exact Bayesian posterior $p(x_t \mid y_{1:t})$ recursively. Two alternating steps:
-
-**Predict:**
+A time series $(y_t)$ is modelled as the noisy observation of a hidden Markov state $(\alpha_t)$:
 $$
-\hat{x}_{t \mid t-1} = F \hat{x}_{t-1 \mid t-1}, \qquad P_{t \mid t-1} = F P_{t-1 \mid t-1} F^T + Q.
+\begin{aligned}
+y_t &= H_t \, \alpha_t + \varepsilon_t, \quad &\varepsilon_t &\sim \mathcal{N}(0, R_t), \\
+\alpha_t &= T_t \, \alpha_{t-1} + \eta_t, \quad &\eta_t &\sim \mathcal{N}(0, Q_t),
+\end{aligned}
 $$
+with $\alpha_0 \sim \mathcal{N}(a_0, P_0)$ and $(\varepsilon_t), (\eta_t)$ mutually and serially independent. In full generality $y_t$ may be vector-valued (dimension $p$), $\alpha_t$ is the state vector (dimension $m$), and the system matrices $T_t, H_t, Q_t, R_t$ may themselves be time-varying.
 
-**Update** (given observation $y_t$):
+The inference problem splits into three standard targets:
+
+- **Filtering.** $p(\alpha_t \mid y_{1:t})$ — best guess of the current state given data so far. The Kalman filter.
+- **Smoothing.** $p(\alpha_t \mid y_{1:T})$ for $t \le T$ — best retrospective guess given all data. The Rauch–Tung–Striebel smoother.
+- **Prediction.** $p(\alpha_{t+h} \mid y_{1:t})$ and $p(y_{t+h} \mid y_{1:t})$ — forecasts.
+
+In the linear-Gaussian case, each of these posteriors is Gaussian and we only need to track its mean and covariance.
+
+## The Kalman filter, derived
+
+Because the model is linear-Gaussian, the joint of $(\alpha_{1:T}, y_{1:T})$ is Gaussian. Conditioning on $y_{1:t}$ preserves Gaussianity, so $p(\alpha_t \mid y_{1:t}) = \mathcal{N}(\hat\alpha_{t|t}, P_{t|t})$ for some mean and covariance to be derived.
+
+**Predict step.** From $\alpha_{t-1} \mid y_{1:t-1} \sim \mathcal{N}(\hat\alpha_{t-1|t-1}, P_{t-1|t-1})$ and the state equation,
 $$
-K_t = P_{t \mid t-1} H^T (H P_{t \mid t-1} H^T + R)^{-1},
-$$
-$$
-\hat{x}_{t \mid t} = \hat{x}_{t \mid t-1} + K_t (y_t - H \hat{x}_{t \mid t-1}), \qquad P_{t \mid t} = (I - K_t H) P_{t \mid t-1}.
+\hat\alpha_{t|t-1} = T_t \hat\alpha_{t-1|t-1}, \qquad P_{t|t-1} = T_t P_{t-1|t-1} T_t^\top + Q_t.
 $$
 
-$K_t$ is the **Kalman gain** — how much to trust the new observation vs the prediction.
+**Update step.** The observation $y_t$ has conditional distribution
+$$
+y_t \mid y_{1:t-1} \sim \mathcal{N}(H_t \hat\alpha_{t|t-1}, \, F_t), \qquad F_t = H_t P_{t|t-1} H_t^\top + R_t,
+$$
+and the joint $(\alpha_t, y_t) \mid y_{1:t-1}$ is bivariate Gaussian with cross-covariance $P_{t|t-1} H_t^\top$. Applying the Gaussian conditional-distribution formula,
+$$
+\hat\alpha_{t|t} = \hat\alpha_{t|t-1} + K_t (y_t - H_t \hat\alpha_{t|t-1}), \qquad P_{t|t} = (I - K_t H_t) P_{t|t-1},
+$$
+with the **Kalman gain**
+$$
+K_t = P_{t|t-1} H_t^\top F_t^{-1}.
+$$
+
+The innovation $\nu_t = y_t - H_t \hat\alpha_{t|t-1}$ is the part of the new observation not predicted by the model. The Kalman gain decides how much of it to trust: small $R_t$ relative to $H_t P_{t|t-1} H_t^\top$ means the observation is precise, $K_t$ is large, and $\hat\alpha_{t|t}$ moves toward the data. Large $R_t$ means noisy observations and $K_t$ is small — stay close to the prediction.
+
+**Marginal likelihood.** As a by-product,
+$$
+\log p(y_{1:T}) = -\tfrac{1}{2} \sum_{t=1}^{T} \Big(\log |2\pi F_t| + \nu_t^\top F_t^{-1} \nu_t\Big),
+$$
+which is what MLE for state-space models optimises — the Kalman filter run for a candidate parameter vector gives both the filtered states *and* the likelihood, all in $O(T m^3)$.
+
+## The RTS smoother
+
+To get $p(\alpha_t \mid y_{1:T})$ for $t < T$ — using *future* data as well — run the Kalman filter forward, then a backward recursion (Rauch, Tung, Striebel 1965):
+$$
+\begin{aligned}
+C_t &= P_{t|t} T_{t+1}^\top P_{t+1|t}^{-1}, \\
+\hat\alpha_{t|T} &= \hat\alpha_{t|t} + C_t \big(\hat\alpha_{t+1|T} - \hat\alpha_{t+1|t}\big), \\
+P_{t|T} &= P_{t|t} + C_t \big(P_{t+1|T} - P_{t+1|t}\big) C_t^\top.
+\end{aligned}
+$$
+
+Initialised at $t = T$ with the filtered estimate. Smoothed estimates are always at least as precise as filtered ones ($P_{t|T} \preceq P_{t|t}$), with the gap being the information added by observations after $t$.
+
+## ARIMA as a state-space model
+
+Any ARIMA$(p, d, q)$ model admits a state-space representation (one of several — the canonical choice is Harvey 1989, ch. 4). For an ARMA$(p, q)$ process,
+$$
+y_t = \phi_1 y_{t-1} + \cdots + \phi_p y_{t-p} + \theta_1 \varepsilon_{t-1} + \cdots + \theta_q \varepsilon_{t-q} + \varepsilon_t,
+$$
+set $r = \max(p, q+1)$ and
+$$
+T = \begin{pmatrix}
+\phi_1 & 1 & 0 & \cdots & 0 \\
+\phi_2 & 0 & 1 & \cdots & 0 \\
+\vdots & \vdots & & \ddots & \\
+\phi_{r-1} & 0 & 0 & \cdots & 1 \\
+\phi_r & 0 & 0 & \cdots & 0
+\end{pmatrix}, \quad R = \begin{pmatrix} 1 \\ \theta_1 \\ \theta_2 \\ \vdots \\ \theta_{r-1} \end{pmatrix}, \quad H = (1, 0, \ldots, 0),
+$$
+with $\alpha_t = T \alpha_{t-1} + R \varepsilon_t$ and $y_t = H \alpha_t$ (plus observation noise if desired). Non-stationarity ($d \ge 1$) is handled by differencing $y_t$ or by augmenting the state with integrator terms. Seasonal differencing (SARIMA) stacks more states.
+
+Why this matters practically: `statsmodels.tsa.statespace.SARIMAX` is in the `statespace` submodule because the implementation genuinely runs the Kalman filter — the ARMA likelihood is computed via Kalman recursions, not via the pure autoregressive formula. The state-space version handles missing data (skip the observation update at missing $t$), exogenous regressors, and simultaneous MLE over all parameters — things a textbook ARMA implementation can't.
+
+## Unobserved-components models
+
+A more interpretable use of the state-space framing: decompose $y_t$ into additive components with explicit roles.
+
+**Local-level model** (the random walk + noise model, also called the "steady model"):
+$$
+y_t = \mu_t + \varepsilon_t, \qquad \mu_t = \mu_{t-1} + \eta_t.
+$$
+The hidden state is a single scalar $\mu_t$ — a drifting level. The ratio $Q/R$ determines how fast the Kalman filter adapts to new data; this is exactly the smoothing parameter of simple exponential smoothing in the steady-state (Durbin & Koopman 2012, §3.3).
+
+**Local linear trend** (Holt's method in state-space):
+$$
+y_t = \mu_t + \varepsilon_t, \qquad \mu_t = \mu_{t-1} + \beta_{t-1} + \eta^{(\mu)}_t, \qquad \beta_t = \beta_{t-1} + \eta^{(\beta)}_t.
+$$
+Two-dimensional state $(\mu_t, \beta_t)$: current level and current slope. If $\mathrm{Var}(\eta^{(\beta)}_t) = 0$ the slope is constant — a deterministic linear trend. Non-zero slope variance lets the trend turn.
+
+**Seasonal.** Dummy-variable seasonal with period $s$: add $s - 1$ state components summing to zero in expectation across the period, with a small process noise to allow the seasonal pattern to drift. Combined with level + trend this recovers the Holt–Winters additive model.
+
+**Dynamic regression.** $y_t = x_t^\top \beta_t + \varepsilon_t$ with $\beta_t = \beta_{t-1} + \eta_t$ — regression with slowly-varying coefficients. Cannot be written as ordinary linear regression; the state-space form is the natural one.
 
 ```python
+import numpy as np
+import pandas as pd
 from statsmodels.tsa.statespace.structural import UnobservedComponents
+from statsmodels.tsa.statespace.sarimax import SARIMAX
 
+# Monthly airline passengers — classic test series
+y = pd.read_csv(
+    "https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline-passengers.csv",
+    index_col=0, parse_dates=True,
+).squeeze()
+y = np.log(y)  # multiplicative seasonality → additive on log scale
+
+# Local linear trend + stochastic seasonal(12)
 mod = UnobservedComponents(y, level="local linear trend", seasonal=12)
-res = mod.fit()
-res.plot_components()
+res = mod.fit(disp=False)
+print(res.summary())
+res.plot_components(figsize=(10, 7))
+
+# Equivalent SARIMA(0,1,1)(0,1,1)[12] — classic "airline model"
+sarima = SARIMAX(y, order=(0, 1, 1), seasonal_order=(0, 1, 1, 12)).fit(disp=False)
 ```
 
-## Classical applications
+The unobserved-components fit exposes a decomposition into level, trend, and seasonal components you can plot and interpret. The SARIMA fit on the same data gives comparable one-step forecasts but doesn't give you the decomposition — that's the pedagogical tradeoff between the two framings of the same data.
 
-- **Local-level model**: $x_t = x_{t-1} + w_t$, $y_t = x_t + v_t$. A random walk + noise. Equivalent to exponential smoothing with a specific smoothing constant.
-- **Local linear trend**: adds a velocity state. Equivalent to Holt's method.
-- **Seasonal**: adds a periodic state with $s - 1$ free parameters. Equivalent to Holt-Winters.
-- **Dynamic regression**: time-varying regression coefficients.
+## Nonlinear and non-Gaussian extensions
 
-ARIMA can be cast as a state-space model too — statsmodels does this under the hood, which is why `SARIMAX` is in the `statespace` submodule.
+Real systems rarely satisfy the linearity + Gaussianity assumptions exactly. Three families of extensions.
 
-## Non-linear and non-Gaussian
+**Extended Kalman filter (EKF).** Linearise the nonlinear state equation $\alpha_t = f(\alpha_{t-1}) + \eta_t$ and observation equation $y_t = h(\alpha_t) + \varepsilon_t$ around the current mean, using Jacobians of $f$ and $h$. Then run the ordinary Kalman recursions. Fast, but biased when the linearisation is poor — the posterior is still treated as Gaussian even when it's substantially skewed or multimodal.
 
-Real systems rarely satisfy linearity + Gaussianity. Three extensions:
+**Unscented Kalman filter (UKF)** (Julier & Uhlmann 1997). Approximate the push-forward of a Gaussian through $f$ by a deterministic set of "sigma points" — chosen so their sample mean and covariance exactly match the input Gaussian. Propagate each sigma point through $f$, then compute a weighted mean and covariance. Captures the first two moments of the push-forward exactly for linear $f$ and to third order in $\alpha$ for smooth nonlinear $f$. Jacobian-free. Usually outperforms EKF; roughly $2m + 1$ function evaluations per step vs $O(1)$ for EKF.
 
-- **Extended Kalman Filter (EKF)**: linearise the dynamics at each step. Classic, but biased for nonlinear systems.
-- **Unscented Kalman Filter (UKF)**: deterministic sampling + weighted mean — better than EKF.
-- **Particle filter**: sample-based, handles anything. Expensive but general.
+**Particle filters** (sequential Monte Carlo). Represent the posterior $p(\alpha_t \mid y_{1:t})$ by a weighted sample of "particles" and propagate them through $f$, resampling periodically to prevent weight degeneracy. Handles arbitrary nonlinearities and non-Gaussian noise — the only general-purpose method for strongly non-Gaussian problems (multimodal posteriors, bounded states, discrete-valued states embedded in continuous dynamics). Cost scales with number of particles, which must grow with state dimension; particle filters struggle beyond $m \gtrsim 10$ without more sophisticated variants (RBPF, auxiliary PF, SMC samplers). The canonical reference is Doucet & Johansen (2011) "A tutorial on particle filtering and smoothing."
 
-For deep-learning-based forecasters (Lecture 4), the state-space framing comes back via **Neural State-Space Models** and **Deep Kalman Filters** — active research area.
+For deep-learning-based state-space models — Neural ODEs, latent-SSM world models in RL, Mamba-style structured SSMs for sequence modelling — the linear-Gaussian Kalman machinery is the *starting point* from which modern methods either extend (variational SSMs; Krishnan, Shalit, Sontag 2017 "Structured Inference Networks" *AAAI*; arXiv:1609.09869) or depart entirely.
+
+## Honest caveats
+
+- **Identifiability.** With more than a couple of hidden-state components, several parameterisations give identical observed-data likelihoods. MLE will pick *some* mode but the parameters aren't individually meaningful unless the model is written carefully. Harvey 1989 Ch. 4 discusses identifiability for structural models explicitly.
+- **MLE vs Bayesian.** The Kalman filter gives the likelihood; maximising it over the system-matrix parameters is MLE, and the maximiser can land on the boundary (zero process variance = deterministic component). For boundary problems and small samples, Bayesian estimation (Stan, PyMC, or dedicated packages like `dynamax` and `pykalman`) is more robust.
+- **Specification is the hard part.** Deciding whether a trend is stochastic or deterministic, whether seasonality is fixed or time-varying, whether to include a cycle — these are modelling choices, not estimation choices. Fit several candidates, compare via AIC/BIC, check the residuals (white? uncorrelated? Gaussian?) with Ljung–Box and the QQ plot.
+- **Scaling.** The Kalman filter is $O(T m^3)$ per filter pass. Fine for $m$ up to dozens; painful for $m$ in the thousands. Sparse KF implementations exist but the pure dense recursion is what most libraries actually do.
+
+## References
+
+- **Harvey, Andrew C.** *Forecasting, Structural Time Series Models and the Kalman Filter*. Cambridge University Press, 1989. The reference for structural time series and the ARIMA → state-space translation. Still the clearest derivation of the unobserved-components family.
+- **Durbin, James & Siem Jan Koopman.** *Time Series Analysis by State Space Methods* (2nd ed.). Oxford University Press, 2012. The modern comprehensive reference, with likelihood derivations, diffuse initialisation, and non-Gaussian extensions.
+- **West, Mike & Jeff Harrison.** *Bayesian Forecasting and Dynamic Models* (2nd ed.). Springer, 1997. The Bayesian treatment of dynamic linear models; the lineage behind `bsts` in R.
+- **Rauch, H. E., Tung, F. & Striebel, C. T.** "Maximum likelihood estimates of linear dynamic systems." *AIAA Journal* 3(8):1445–1450, 1965. The smoothing paper.
+- **Julier, Simon J. & Jeffrey K. Uhlmann.** "A new extension of the Kalman filter to nonlinear systems." *Proc. SPIE AeroSense* 1997. The UKF.
+- **Doucet, Arnaud & Adam M. Johansen.** "A tutorial on particle filtering and smoothing: Fifteen years later." In *The Oxford Handbook of Nonlinear Filtering*, 2011. The reference for sequential Monte Carlo.
+- **statsmodels state-space documentation.** <https://www.statsmodels.org/stable/statespace.html>. `UnobservedComponents` and `SARIMAX` are the production-quality implementations in Python; the user guide works through ARIMA, UCM, and VAR in state-space form.
+- **`dynamax` library** (Linderman et al.). <https://github.com/probml/dynamax>. JAX implementations of KF, EKF, UKF, particle filters, and HMMs — the modern research-grade toolkit.
 
 ## Next
 
-→ [Lecture 4 · Modern methods](04-modern-methods.qmd)
+→ [Lecture 4 · Modern methods](04-modern-methods.qmd) — Prophet, N-BEATS, N-HiTS, TFT, PatchTST, and an honest look at when deep forecasters beat classical ones.

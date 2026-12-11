@@ -1,97 +1,211 @@
 ---
 title: "4 · Modern methods"
-subtitle: "Prophet, GARCH, N-BEATS, PatchTST — when to reach for which"
+subtitle: "Prophet, N-BEATS, N-HiTS, TFT, PatchTST — and the stubborn evidence that classical methods still win a lot of the time"
+description: "The modern neural forecasting stack from Prophet through N-BEATS, N-HiTS, Temporal Fusion Transformer, and PatchTST — with an honest reading of the M4/M5 evidence on when deep methods actually beat classical baselines."
 ---
 
-::: {.callout-warning}
-### Status
-Draft outline — expanding each section.
-:::
+## What you'll get from this lecture
 
-## The landscape in 2026
+By the end of this page you'll be able to:
 
-Classical methods (ARIMA, state-space) still beat neural forecasters on short series. Neural methods win when you have **many related series** (retail SKUs, sensor networks, traffic across routes) and can share information across them. Classical methods win when you have **one series and need interpretable uncertainty**.
+- Place Prophet, N-BEATS, N-HiTS, TFT, and PatchTST on a single family tree and explain the key inductive bias each one bakes in.
+- Pick between a classical method (SARIMA, ETS, state-space UCM) and a deep forecaster based on sample size, series count, and covariate availability — without buying the marketing.
+- Read the M4 and M5 competition evidence correctly: what deep methods won, what they lost, and what hybrid winners did.
+- Set up a side-by-side benchmark in Python using `statsforecast`, `prophet`, `neuralforecast`, and `darts`.
 
-## Prophet (Facebook, 2017)
+## The landscape as of late 2026
 
-A structural model: $y_t = g(t) + s(t) + h(t) + \varepsilon_t$ with trend, seasonality, holidays. Automatic changepoint detection on the trend.
+For a decade there was a simple story: classical methods (ARIMA, ETS, state-space) rule small datasets; neural methods rule large ones. The M4 competition (2018) partially confirmed this; the M5 competition (2020) complicated it. The post-2020 neural architectures (N-BEATS, N-HiTS, TFT, PatchTST) are genuinely better than their 2015–2018 predecessors, but they're still not uniformly better than well-tuned classical methods — especially on short series without rich covariates.
 
-Strengths: handles missing data; robust to outliers; fits in seconds; interpretable components.
+A useful way to read the space:
 
-Weaknesses: not probabilistic enough for high-stakes work; mixed empirical results vs ARIMA in benchmarks (see Hyndman & Taylor on this).
+- **Classical methods (SARIMA, ETS, UCM, GARCH)** — parametric, interpretable, honest intervals, no training needed per se. Shine on: single series with $< 500$ observations, series with clear seasonal structure, situations where interpretable components matter.
+- **Prophet** — a shallow structural model with automatic changepoint detection. Shines on: business series with holidays and multiple seasonalities, as a first-pass baseline. Loses when the autocorrelation structure is non-trivial.
+- **Deep univariate forecasters (N-BEATS, N-HiTS, PatchTST)** — learned feature extraction on sequences, trained across many related series. Shine on: panels of hundreds to tens of thousands of series with shared structure.
+- **Attention-based multivariate forecasters (TFT, Informer, Autoformer, TimesNet)** — handle known future covariates, static metadata, and quantile outputs. Shine on: forecasting with rich side information (retail, energy, traffic).
+- **Foundation forecasters (Chronos, Moirai, TimesFM, TimeGPT)** — pretrained on diverse time-series corpora, zero-shot or few-shot on new series. State as of 2025 is: competitive zero-shot with tuned classical baselines on many tasks, still behind task-specific models on the hardest benchmarks.
 
-Pedagogical: Prophet is the right first thing to try on an unfamiliar business series. Benchmark against SARIMA.
+## Prophet
+
+Taylor & Letham (2018) "Forecasting at scale" *The American Statistician* 72(1):37–45 — originally a Facebook internal tool for business forecasting, open-sourced in 2017. Model:
+$$
+y_t = g(t) + s(t) + h(t) + \varepsilon_t,
+$$
+with:
+
+- $g(t)$: piecewise-linear or logistic-growth trend with automatically detected changepoints. Prior over changepoints is sparse (Laplace), so most are zero.
+- $s(t)$: Fourier-series seasonalities (yearly, weekly, daily — any user-defined period), with the number of Fourier terms as a hyperparameter.
+- $h(t)$: user-supplied holiday effects — categorical regressors.
+- $\varepsilon_t$: i.i.d. Gaussian noise.
+
+Fit via MAP or full HMC (Stan backend). The key strengths: fits in seconds, handles missing data and irregular sampling natively, exposes an interpretable decomposition, and the API is embarrassingly simple.
 
 ```python
+import pandas as pd
 from prophet import Prophet
-df = pd.DataFrame({"ds": timestamps, "y": y})
-m = Prophet()
+
+df = pd.DataFrame({"ds": timestamps, "y": values})
+m = Prophet(
+    yearly_seasonality=True,
+    weekly_seasonality=True,
+    daily_seasonality=False,
+    changepoint_prior_scale=0.05,  # increase to allow more trend flexibility
+    seasonality_mode="additive",    # or "multiplicative"
+)
+m.add_country_holidays(country_name="US")
 m.fit(df)
-future = m.make_future_dataframe(periods=30)
+future = m.make_future_dataframe(periods=90)
 forecast = m.predict(future)
 m.plot(forecast)
+m.plot_components(forecast)
 ```
 
-## GARCH (for volatility)
+**When Prophet wins.** Business series with strong holiday effects, multiple overlapping seasonalities (weekly × yearly), piecewise-linear trends with occasional regime shifts, and the need to hand a stakeholder a decomposition plot. It's the right first baseline on an unfamiliar business series.
 
-Financial returns have **volatility clustering** — large moves cluster together — that ARIMA on the mean cannot capture. GARCH($p, q$) models the conditional variance directly:
+**When Prophet loses.** The model has *no* short-term autocorrelation structure: conditional on trend + seasonality + holidays, residuals are assumed i.i.d. If your series has meaningful AR structure (most financial, demand, or sensor data), Prophet systematically leaves information on the table. Benchmarks like M4 and M5 confirm this: Prophet is roughly competitive with naive baselines on residual-autocorrelated series — i.e., worse than SARIMA or ETS on most of them. For an honest assessment, see the discussion in Hyndman's blog <https://robjhyndman.com/hyndsight/forecasting-forestry-prophet/> and the Makridakis et al. M5 overview below.
+
+## N-BEATS
+
+Oreshkin, Carpov, Chapados, Bengio (2020) "N-BEATS: Neural basis expansion analysis for interpretable time series forecasting" *ICLR*; arXiv:1905.10437. Fully-connected residual stack with no recurrence, no convolutions, no attention. Each *block* takes a lookback window of length $L$, predicts both a *backcast* (to be subtracted from the input) and a *forecast*. Stacks of blocks chain via residual connections:
+
 $$
-\sigma_t^2 = \omega + \sum_{i=1}^p \alpha_i \varepsilon_{t-i}^2 + \sum_{j=1}^q \beta_j \sigma_{t-j}^2.
+\text{backcast}_i, \text{forecast}_i = \text{Block}_i(\text{residual}_{i-1})
+$$
+$$
+\text{residual}_i = \text{residual}_{i-1} - \text{backcast}_i
 $$
 
-GARCH(1, 1) — one past squared innovation, one past variance — fits almost all equity returns adequately. Essential for risk / VaR / option pricing.
+Final forecast is $\sum_i \text{forecast}_i$. Two variants: *generic* basis (fully learned) and *interpretable* basis (blocks constrained to produce trend or seasonality components via fixed polynomial / Fourier bases).
+
+Won the M4 (2018) competition when evaluated post-hoc — the published N-BEATS is better than any of the pure methods the M4 competitors submitted, though the M4 winner (Smyl's ES-RNN) is a hybrid of ES and LSTM that N-BEATS only narrowly beats.
+
+**Why it works.** No recurrence means highly parallel training. The residual structure gives each block a well-defined "slot" of the signal to explain. The interpretable variant gives a decomposition at the cost of some accuracy.
+
+## N-HiTS
+
+Challu, Olivares, Oreshkin, Garza, Mergenthaler, Dubrawski (2023) "N-HiTS: Neural hierarchical interpolation for time series forecasting" *AAAI*; arXiv:2201.12886. Improves N-BEATS with three ideas:
+
+1. **Multi-rate signal processing.** Blocks operate at different pooling scales — high-frequency early, low-frequency late. Captures multi-scale structure explicitly.
+2. **Hierarchical interpolation.** Forecasts at coarser scales are interpolated to the output resolution, not learned at full resolution directly. Reduces parameters.
+3. **Expressivity ratio control.** Each block has a limited output dimensionality, forcing the hierarchy to actually distribute the signal across scales.
+
+Outperforms N-BEATS on long-horizon forecasting benchmarks (ETT, Weather, Traffic, Electricity) with roughly 10× fewer parameters. The hierarchical / multi-rate inductive bias is the key — it's closer to the decomposition classical methods do explicitly.
+
+## Temporal Fusion Transformer
+
+Lim, Arik, Loeff, Pfister (2021) "Temporal Fusion Transformers for interpretable multi-horizon time series forecasting" *IJF* 37:1748–1764; arXiv:1912.09363. The reference architecture for *covariate-rich* forecasting. Architecture:
+
+- Static covariate encoder (customer ID, store type, SKU category — things that don't change with time).
+- Variable selection networks that gate which time-varying covariates matter at each step.
+- LSTM encoder on the past, LSTM decoder on the future.
+- Attention block on top of the LSTM outputs, interpretable via attention weights.
+- Quantile output heads (e.g., $0.1, 0.5, 0.9$), trained with pinball loss — forecasts are intervals, not just point predictions.
+
+Handles **known future covariates** (promotions, holidays, scheduled events) cleanly — you feed them into the decoder as inputs. This is the usual reason to pick TFT over N-BEATS/N-HiTS: when you have a lot of context about the future that would be wasted in a pure univariate model.
+
+## PatchTST
+
+Nie, Nguyen, Sinthong, Kalagnanam (2023) "A time series is worth 64 words: Long-term forecasting with transformers" *ICLR*; arXiv:2211.14730. Takes the lessons of ViT (patching) and applies them to time series.
+
+Two design choices:
+
+1. **Patching.** Split the input series of length $L$ into patches of length $P$ (e.g., $P = 16$), reducing sequence length by a factor of $P$. Transformers now attend over $L/P$ tokens instead of $L$. Dramatically cheaper and — surprisingly — more accurate.
+2. **Channel independence.** For multivariate series, apply the same transformer to each channel independently. The architecture learns per-channel representations; cross-channel information is fused only implicitly through shared parameters.
+
+Channel independence contradicted a decade of "cross-channel attention is where the gains are" claims — and empirically, on standard long-horizon benchmarks, it wins. The paper attributes this to the fact that cross-channel attention on short sequences is prone to over-fitting to spurious correlations.
+
+PatchTST sits near the top of the leaderboard on long-horizon multivariate forecasting benchmarks (ETT, Weather, Electricity, Traffic). But the gap to N-HiTS and even well-tuned DLinear (Zeng et al. 2023 "Are Transformers Effective for Time Series Forecasting?", arXiv:2205.13504) is often smaller than it looks.
+
+## When deep methods win vs classical methods — the M4/M5 evidence
+
+The Makridakis competitions are the only large-scale, blind-evaluation evidence on this question. M4 (Makridakis, Spiliotis, Assimakopoulos 2020 *IJF* 36(1):54–74) ran 100,000 series of varying frequency; M5 (Makridakis, Spiliotis, Assimakopoulos 2022 *IJF* 38(4):1325–1336) ran Walmart hierarchical retail data with ~42,000 series.
+
+**M4 (2018).** The top 10 submissions were all hybrids of classical and neural methods. The pure-neural methods in M4 lost badly; the pure-classical methods were competitive but not winners. Smyl's ES-RNN (an ES model with an LSTM correction) won. N-BEATS, published after the competition, beat Smyl post-hoc — the first clean "pure neural beats everything" result at scale.
+
+**M5 (2020).** Hierarchical retail demand with lots of covariates. Won by a gradient-boosting ensemble (LightGBM). Deep methods were in the mix but did not win the top prize. The accuracy competition was won by a single contributor who used LGBM with handcrafted features; the uncertainty competition was also won with gradient boosting.
+
+**What this means.**
+
+- Deep forecasters uniformly beat classical ones only in the regime where you have **many related series with shared structure**. On a single short series, SARIMA or ETS is usually fine — and usually better than N-BEATS trained on that one series alone.
+- When you have rich covariates, gradient boosting (LGBM, XGBoost) with feature engineering is often the strongest baseline — not a transformer. This is the uncomfortable M5 finding that the deep-forecasting literature tends to understate.
+- The M-competition winners are almost always ensembles. Averaging several models beats any single one.
+- **Classical methods are extremely well-tuned baselines.** AutoARIMA and ETS run in seconds per series; `statsforecast` lets you fit thousands of them in parallel. The bar for a deep method to be "better" is not just higher accuracy — it's enough higher to pay for the complexity.
+
+## Benchmarking side-by-side
+
+The modern Python ecosystem makes direct comparison easy — `statsforecast` (Nixtla) for classical, `neuralforecast` (also Nixtla) for deep, with a shared API. `darts` (Unit8) wraps both plus Prophet.
 
 ```python
-from arch import arch_model
-am = arch_model(returns, vol="GARCH", p=1, q=1)
-res = am.fit(disp="off")
+import pandas as pd
+from statsforecast import StatsForecast
+from statsforecast.models import AutoARIMA, AutoETS, Naive, SeasonalNaive
+from neuralforecast import NeuralForecast
+from neuralforecast.models import NBEATS, NHITS, PatchTST
+
+# Dataframe with columns: ['unique_id', 'ds', 'y']
+train, test = df[df.ds < cutoff], df[df.ds >= cutoff]
+horizon = 24
+
+# Classical — seconds for thousands of series
+sf = StatsForecast(
+    models=[AutoARIMA(season_length=24), AutoETS(season_length=24),
+            SeasonalNaive(season_length=24), Naive()],
+    freq="H", n_jobs=-1,
+)
+sf.fit(train)
+cls_forecasts = sf.predict(h=horizon)
+
+# Deep — minutes to hours
+nf = NeuralForecast(
+    models=[
+        NBEATS(h=horizon, input_size=4 * horizon, max_steps=1000),
+        NHITS(h=horizon, input_size=4 * horizon, max_steps=1000),
+        PatchTST(h=horizon, input_size=4 * horizon, max_steps=1000),
+    ],
+    freq="H",
+)
+nf.fit(train)
+deep_forecasts = nf.predict()
 ```
 
-## N-BEATS (ICLR 2020)
+Then score both forecast sets against `test` using scale-free metrics (MASE, sMAPE) from the next lecture, and look at per-series performance — not just the global average. The deep methods often win on average while losing on a long tail of easy series where SARIMA already saturates.
 
-The first neural forecaster to convincingly beat classical methods on standard benchmarks (M3, M4). Fully-connected residual blocks; each block learns a trend or seasonality component.
+## Foundation forecasters
 
-Key insight: **no recurrence, no attention** — pure MLPs structured for interpretable decomposition.
+As of late 2025–2026, several pretrained "forecasting foundation models" are available:
 
-## Temporal Fusion Transformer (Lim et al. 2019)
+- **Chronos** (Ansari et al. 2024, arXiv:2403.07815, Amazon). Tokenises time series into a vocabulary and trains a T5-style encoder-decoder. Zero-shot forecasting competitive with task-specific models on many series.
+- **Moirai** (Woo et al. 2024, arXiv:2402.02592, Salesforce). Universal time-series transformer with masked encoding.
+- **TimesFM** (Das et al. 2024, arXiv:2310.10688, Google). Decoder-only transformer, patch-based.
+- **TimeGPT** (Garza et al. 2023, Nixtla). Commercial, closed weights.
 
-Transformer-based, handles multiple related series with static + dynamic covariates. The modern go-to when you have >100 series and auxiliary features.
+Early benchmarks suggest these models are competitive zero-shot with tuned classical baselines on many tasks but still behind task-specific models on the hardest benchmarks. They are not yet a replacement for domain-specific modelling — but they *are* a plausible first-pass baseline that costs an API call or a small download, with no training.
 
-## PatchTST (ICLR 2023)
+**Where foundation forecasters help:** cold-start forecasting on a new series where you don't have time to fit a per-series model, or exploratory analysis across many disparate series.
 
-Treats the time series as a sequence of **patches** (chunks of consecutive values), applies a vanilla transformer. Current SOTA on many long-horizon forecasting benchmarks.
+**Where they don't help:** series with strong domain-specific structure (financial returns, high-frequency sensor data, regime-switching), series requiring exogenous covariates (foundation models mostly don't condition on exogenous inputs yet), or situations where you need calibrated uncertainty (point forecasts are usable, quantiles are more variable).
 
-Code via the `darts` or `neuralforecast` libraries:
+## Honest caveats
 
-```python
-# via darts
-from darts import TimeSeries
-from darts.models import TFTModel, NBEATSModel
+- **No free lunch is real.** Benchmarks reporting "SOTA" long-horizon forecasting are sensitive to the choice of lookback window, the specific metric, and the subset of ETT/Weather/Traffic/Electricity datasets used. Zeng et al. (2023, arXiv:2205.13504) showed that a *single-layer linear model* (DLinear) beats most pre-2022 transformer-based forecasters on the standard long-horizon benchmarks. Several of those benchmarks are now considered saturated or borderline-broken.
+- **Compute cost.** Training N-BEATS/NHITS/PatchTST on a panel of 10,000 series on a GPU takes 15–60 minutes; refitting daily is doable. AutoARIMA on the same panel in `statsforecast` is 2–10 minutes on CPU. Factor the cost into the decision.
+- **Uncertainty is harder than point accuracy.** Most deep forecasters produce point forecasts and add prediction intervals via quantile heads or MC dropout as an afterthought. Calibration (Lecture 5) of these intervals is typically worse than classical methods' built-in intervals. If intervals matter to your business, test them.
+- **Leaderboards ≠ production.** The ETT / Traffic / Electricity benchmarks have been iterated on for years; many papers overfit to them implicitly. Real production forecasting problems rarely look like these benchmarks — they have more missing data, more structural breaks, more covariates, and more business constraints (unit conversions, non-negativity, integer outputs).
 
-ts = TimeSeries.from_values(y)
-model = NBEATSModel(input_chunk_length=24, output_chunk_length=12, n_epochs=50)
-model.fit(ts)
-forecast = model.predict(12)
-```
+## References
 
-## Which to pick, decision tree
-
-```
-Is it a single series?
-├── Yes:
-│   ├── Need interpretability + confidence intervals → SARIMA or state-space
-│   ├── Need "something that works" quickly → Prophet
-│   └── Financial return (volatility matters) → GARCH on top of ARIMA on mean
-└── No (many related series):
-    ├── <100 series → Still try SARIMA per series, pool via hierarchical model
-    ├── 100 – 10k series → N-BEATS or TFT
-    └── >10k series + want SOTA → PatchTST or foundation-model forecasters
-```
-
-## LLM-based forecasters (bleeding edge, 2024+)
-
-TimeGPT, Chronos (Amazon), Moirai (Salesforce), TimeLLM — pretrained foundation models for forecasting, zero-shot. Early results suggest they work surprisingly well on unfamiliar series. Still fragile for production.
+- **Hyndman, Rob J. & George Athanasopoulos.** *Forecasting: Principles and Practice* (3rd ed.). OTexts, 2021. Free at <https://otexts.com/fpp3/>. The standard reference for classical methods with runnable R code; Python port at <https://otexts.com/fpppy/>.
+- **Taylor, Sean J. & Benjamin Letham.** "Forecasting at scale." *The American Statistician* 72(1):37–45, 2018. The Prophet paper.
+- **Oreshkin, B. N., Carpov, D., Chapados, N. & Bengio, Y.** "N-BEATS: Neural basis expansion analysis for interpretable time series forecasting." *ICLR* 2020. arXiv:1905.10437.
+- **Challu, C., Olivares, K. G., Oreshkin, B. N. et al.** "N-HiTS: Neural hierarchical interpolation for time series forecasting." *AAAI* 2023. arXiv:2201.12886.
+- **Lim, B., Arik, S. O., Loeff, N. & Pfister, T.** "Temporal Fusion Transformers for interpretable multi-horizon time series forecasting." *IJF* 37(4):1748–1764, 2021. arXiv:1912.09363.
+- **Nie, Y., Nguyen, N. H., Sinthong, P. & Kalagnanam, J.** "A time series is worth 64 words: Long-term forecasting with transformers." *ICLR* 2023. arXiv:2211.14730. The PatchTST paper.
+- **Zeng, A., Chen, M., Zhang, L. & Xu, Q.** "Are Transformers effective for time series forecasting?" *AAAI* 2023. arXiv:2205.13504. The uncomfortable result that a linear baseline beats many transformers.
+- **Makridakis, S., Spiliotis, E. & Assimakopoulos, V.** "The M4 competition: 100,000 time series and 61 forecasting methods." *IJF* 36(1):54–74, 2020.
+- **Makridakis, S., Spiliotis, E. & Assimakopoulos, V.** "The M5 accuracy competition: Results, findings and conclusions." *IJF* 38(4):1325–1336, 2022.
+- **Smyl, Slawek.** "A hybrid method of exponential smoothing and recurrent neural networks for time series forecasting." *IJF* 36(1):75–85, 2020. The M4 winner.
+- **`statsforecast`** (Nixtla): <https://github.com/Nixtla/statsforecast>. **`neuralforecast`**: <https://github.com/Nixtla/neuralforecast>. **`darts`** (Unit8): <https://github.com/unit8co/darts>.
 
 ## Next
 
-→ [Lecture 5 · Forecast evaluation](05-evaluation.qmd)
+→ [Lecture 5 · Forecast evaluation](05-evaluation.qmd) — walk-forward validation, MASE, prediction-interval coverage, and the backtesting pitfalls that make most published "results" overstate performance.
