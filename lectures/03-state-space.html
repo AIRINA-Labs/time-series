@@ -6,6 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="Linear-Gaussian state-space models, the Kalman filter and RTS smoother derived from Bayes’ rule, ARIMA and unobserved-components models in state-space form, and the EKF/UKF/particle-filter extensions for nonlinear/non-Gaussian settings.">
 
 <title>3 · State-space models and Kalman filtering – Time Series — AIRINA Labs</title>
 <style>
@@ -535,11 +536,15 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#the-framing" id="toc-the-framing" class="nav-link active" data-scroll-target="#the-framing">The framing</a></li>
-  <li><a href="#why-state-space" id="toc-why-state-space" class="nav-link" data-scroll-target="#why-state-space">Why state-space</a></li>
-  <li><a href="#the-kalman-filter" id="toc-the-kalman-filter" class="nav-link" data-scroll-target="#the-kalman-filter">The Kalman filter</a></li>
-  <li><a href="#classical-applications" id="toc-classical-applications" class="nav-link" data-scroll-target="#classical-applications">Classical applications</a></li>
-  <li><a href="#non-linear-and-non-gaussian" id="toc-non-linear-and-non-gaussian" class="nav-link" data-scroll-target="#non-linear-and-non-gaussian">Non-linear and non-Gaussian</a></li>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#the-general-linear-gaussian-state-space-model" id="toc-the-general-linear-gaussian-state-space-model" class="nav-link" data-scroll-target="#the-general-linear-gaussian-state-space-model">The general linear-Gaussian state-space model</a></li>
+  <li><a href="#the-kalman-filter-derived" id="toc-the-kalman-filter-derived" class="nav-link" data-scroll-target="#the-kalman-filter-derived">The Kalman filter, derived</a></li>
+  <li><a href="#the-rts-smoother" id="toc-the-rts-smoother" class="nav-link" data-scroll-target="#the-rts-smoother">The RTS smoother</a></li>
+  <li><a href="#arima-as-a-state-space-model" id="toc-arima-as-a-state-space-model" class="nav-link" data-scroll-target="#arima-as-a-state-space-model">ARIMA as a state-space model</a></li>
+  <li><a href="#unobserved-components-models" id="toc-unobserved-components-models" class="nav-link" data-scroll-target="#unobserved-components-models">Unobserved-components models</a></li>
+  <li><a href="#nonlinear-and-non-gaussian-extensions" id="toc-nonlinear-and-non-gaussian-extensions" class="nav-link" data-scroll-target="#nonlinear-and-non-gaussian-extensions">Nonlinear and non-Gaussian extensions</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/time-series/edit/main/lectures/03-state-space.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/time-series/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
@@ -551,9 +556,14 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-the-ts-problem.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/03-state-space.html">3 · State-space models and Kalman filtering</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">3 · State-space models and Kalman filtering</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">The modern framing — ARIMA and more as special cases</p>
+<p class="subtitle lead">The modern framing — ARIMA, exponential smoothing, and dynamic regression as special cases</p>
 </div>
 
+<div>
+  <div class="description">
+    Linear-Gaussian state-space models, the Kalman filter and RTS smoother derived from Bayes’ rule, ARIMA and unobserved-components models in state-space form, and the EKF/UKF/particle-filter extensions for nonlinear/non-Gaussian settings.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -568,76 +578,142 @@ window.Quarto = {
 </header>
 
 
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Status
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Draft outline — full derivation + Kalman code to follow.</p>
-</div>
-</div>
-<section id="the-framing" class="level2">
-<h2 class="anchored" data-anchor-id="the-framing">The framing</h2>
-<p>A <strong>state-space model</strong> (SSM) factors a time series into an unobserved state that evolves, and observations that depend on the state:</p>
-<p><strong>State equation</strong>: <span class="math inline">x_t = F_t x_{t-1} + w_t</span>, <span class="math inline">w_t \sim \mathcal{N}(0, Q_t)</span> (“how the hidden state evolves”).</p>
-<p><strong>Observation equation</strong>: <span class="math inline">y_t = H_t x_t + v_t</span>, <span class="math inline">v_t \sim \mathcal{N}(0, R_t)</span> (“what we actually see”).</p>
-<p>The job: estimate <span class="math inline">x_t</span> (and future <span class="math inline">y_t</span>) given observations <span class="math inline">y_1, \ldots, y_t</span>.</p>
-</section>
-<section id="why-state-space" class="level2">
-<h2 class="anchored" data-anchor-id="why-state-space">Why state-space</h2>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
 <ul>
-<li><strong>Universal framing.</strong> ARIMA, exponential smoothing, structural time series, dynamic factor models — all cast as SSMs with different <span class="math inline">(F, H, Q, R)</span>.</li>
-<li><strong>Handles missing data trivially.</strong> Just skip the observation equation for missing <span class="math inline">t</span>.</li>
-<li><strong>Handles non-stationary, time-varying, and multivariate seamlessly.</strong></li>
-<li><strong>Provides natural uncertainty quantification</strong> via the Kalman filter.</li>
+<li>Write a time series as a linear-Gaussian state-space model and identify the system matrices <span class="math inline">(T_t, H_t, Q_t, R_t)</span> for each classical decomposition.</li>
+<li>Derive the Kalman filter’s predict and update recursions from the properties of jointly Gaussian conditionals.</li>
+<li>Cast an ARIMA<span class="math inline">(p, d, q)</span> model in state-space form and explain why <code>statsmodels.tsa.statespace.SARIMAX</code> is <em>faster</em>, not slower, than a pure ARMA implementation.</li>
+<li>Pick between the extended Kalman filter, the unscented Kalman filter, and particle filters when the model is nonlinear or non-Gaussian — and know what each one actually assumes.</li>
 </ul>
 </section>
-<section id="the-kalman-filter" class="level2">
-<h2 class="anchored" data-anchor-id="the-kalman-filter">The Kalman filter</h2>
-<p>For linear-Gaussian SSMs, the Kalman filter computes the exact Bayesian posterior <span class="math inline">p(x_t \mid y_{1:t})</span> recursively. Two alternating steps:</p>
-<p><strong>Predict:</strong> <span class="math display">
-\hat{x}_{t \mid t-1} = F \hat{x}_{t-1 \mid t-1}, \qquad P_{t \mid t-1} = F P_{t-1 \mid t-1} F^T + Q.
+<section id="the-general-linear-gaussian-state-space-model" class="level2">
+<h2 class="anchored" data-anchor-id="the-general-linear-gaussian-state-space-model">The general linear-Gaussian state-space model</h2>
+<p>A time series <span class="math inline">(y_t)</span> is modelled as the noisy observation of a hidden Markov state <span class="math inline">(\alpha_t)</span>: <span class="math display">
+\begin{aligned}
+y_t &amp;= H_t \, \alpha_t + \varepsilon_t, \quad &amp;\varepsilon_t &amp;\sim \mathcal{N}(0, R_t), \\
+\alpha_t &amp;= T_t \, \alpha_{t-1} + \eta_t, \quad &amp;\eta_t &amp;\sim \mathcal{N}(0, Q_t),
+\end{aligned}
+</span> with <span class="math inline">\alpha_0 \sim \mathcal{N}(a_0, P_0)</span> and <span class="math inline">(\varepsilon_t), (\eta_t)</span> mutually and serially independent. In full generality <span class="math inline">y_t</span> may be vector-valued (dimension <span class="math inline">p</span>), <span class="math inline">\alpha_t</span> is the state vector (dimension <span class="math inline">m</span>), and the system matrices <span class="math inline">T_t, H_t, Q_t, R_t</span> may themselves be time-varying.</p>
+<p>The inference problem splits into three standard targets:</p>
+<ul>
+<li><strong>Filtering.</strong> <span class="math inline">p(\alpha_t \mid y_{1:t})</span> — best guess of the current state given data so far. The Kalman filter.</li>
+<li><strong>Smoothing.</strong> <span class="math inline">p(\alpha_t \mid y_{1:T})</span> for <span class="math inline">t \le T</span> — best retrospective guess given all data. The Rauch–Tung–Striebel smoother.</li>
+<li><strong>Prediction.</strong> <span class="math inline">p(\alpha_{t+h} \mid y_{1:t})</span> and <span class="math inline">p(y_{t+h} \mid y_{1:t})</span> — forecasts.</li>
+</ul>
+<p>In the linear-Gaussian case, each of these posteriors is Gaussian and we only need to track its mean and covariance.</p>
+</section>
+<section id="the-kalman-filter-derived" class="level2">
+<h2 class="anchored" data-anchor-id="the-kalman-filter-derived">The Kalman filter, derived</h2>
+<p>Because the model is linear-Gaussian, the joint of <span class="math inline">(\alpha_{1:T}, y_{1:T})</span> is Gaussian. Conditioning on <span class="math inline">y_{1:t}</span> preserves Gaussianity, so <span class="math inline">p(\alpha_t \mid y_{1:t}) = \mathcal{N}(\hat\alpha_{t|t}, P_{t|t})</span> for some mean and covariance to be derived.</p>
+<p><strong>Predict step.</strong> From <span class="math inline">\alpha_{t-1} \mid y_{1:t-1} \sim \mathcal{N}(\hat\alpha_{t-1|t-1}, P_{t-1|t-1})</span> and the state equation, <span class="math display">
+\hat\alpha_{t|t-1} = T_t \hat\alpha_{t-1|t-1}, \qquad P_{t|t-1} = T_t P_{t-1|t-1} T_t^\top + Q_t.
 </span></p>
-<p><strong>Update</strong> (given observation <span class="math inline">y_t</span>): <span class="math display">
-K_t = P_{t \mid t-1} H^T (H P_{t \mid t-1} H^T + R)^{-1},
-</span> <span class="math display">
-\hat{x}_{t \mid t} = \hat{x}_{t \mid t-1} + K_t (y_t - H \hat{x}_{t \mid t-1}), \qquad P_{t \mid t} = (I - K_t H) P_{t \mid t-1}.
+<p><strong>Update step.</strong> The observation <span class="math inline">y_t</span> has conditional distribution <span class="math display">
+y_t \mid y_{1:t-1} \sim \mathcal{N}(H_t \hat\alpha_{t|t-1}, \, F_t), \qquad F_t = H_t P_{t|t-1} H_t^\top + R_t,
+</span> and the joint <span class="math inline">(\alpha_t, y_t) \mid y_{1:t-1}</span> is bivariate Gaussian with cross-covariance <span class="math inline">P_{t|t-1} H_t^\top</span>. Applying the Gaussian conditional-distribution formula, <span class="math display">
+\hat\alpha_{t|t} = \hat\alpha_{t|t-1} + K_t (y_t - H_t \hat\alpha_{t|t-1}), \qquad P_{t|t} = (I - K_t H_t) P_{t|t-1},
+</span> with the <strong>Kalman gain</strong> <span class="math display">
+K_t = P_{t|t-1} H_t^\top F_t^{-1}.
 </span></p>
-<p><span class="math inline">K_t</span> is the <strong>Kalman gain</strong> — how much to trust the new observation vs the prediction.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.tsa.statespace.structural <span class="im">import</span> UnobservedComponents</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>mod <span class="op">=</span> UnobservedComponents(y, level<span class="op">=</span><span class="st">"local linear trend"</span>, seasonal<span class="op">=</span><span class="dv">12</span>)</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> mod.fit()</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>res.plot_components()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The innovation <span class="math inline">\nu_t = y_t - H_t \hat\alpha_{t|t-1}</span> is the part of the new observation not predicted by the model. The Kalman gain decides how much of it to trust: small <span class="math inline">R_t</span> relative to <span class="math inline">H_t P_{t|t-1} H_t^\top</span> means the observation is precise, <span class="math inline">K_t</span> is large, and <span class="math inline">\hat\alpha_{t|t}</span> moves toward the data. Large <span class="math inline">R_t</span> means noisy observations and <span class="math inline">K_t</span> is small — stay close to the prediction.</p>
+<p><strong>Marginal likelihood.</strong> As a by-product, <span class="math display">
+\log p(y_{1:T}) = -\tfrac{1}{2} \sum_{t=1}^{T} \Big(\log |2\pi F_t| + \nu_t^\top F_t^{-1} \nu_t\Big),
+</span> which is what MLE for state-space models optimises — the Kalman filter run for a candidate parameter vector gives both the filtered states <em>and</em> the likelihood, all in <span class="math inline">O(T m^3)</span>.</p>
 </section>
-<section id="classical-applications" class="level2">
-<h2 class="anchored" data-anchor-id="classical-applications">Classical applications</h2>
-<ul>
-<li><strong>Local-level model</strong>: <span class="math inline">x_t = x_{t-1} + w_t</span>, <span class="math inline">y_t = x_t + v_t</span>. A random walk + noise. Equivalent to exponential smoothing with a specific smoothing constant.</li>
-<li><strong>Local linear trend</strong>: adds a velocity state. Equivalent to Holt’s method.</li>
-<li><strong>Seasonal</strong>: adds a periodic state with <span class="math inline">s - 1</span> free parameters. Equivalent to Holt-Winters.</li>
-<li><strong>Dynamic regression</strong>: time-varying regression coefficients.</li>
-</ul>
-<p>ARIMA can be cast as a state-space model too — statsmodels does this under the hood, which is why <code>SARIMAX</code> is in the <code>statespace</code> submodule.</p>
+<section id="the-rts-smoother" class="level2">
+<h2 class="anchored" data-anchor-id="the-rts-smoother">The RTS smoother</h2>
+<p>To get <span class="math inline">p(\alpha_t \mid y_{1:T})</span> for <span class="math inline">t &lt; T</span> — using <em>future</em> data as well — run the Kalman filter forward, then a backward recursion (Rauch, Tung, Striebel 1965): <span class="math display">
+\begin{aligned}
+C_t &amp;= P_{t|t} T_{t+1}^\top P_{t+1|t}^{-1}, \\
+\hat\alpha_{t|T} &amp;= \hat\alpha_{t|t} + C_t \big(\hat\alpha_{t+1|T} - \hat\alpha_{t+1|t}\big), \\
+P_{t|T} &amp;= P_{t|t} + C_t \big(P_{t+1|T} - P_{t+1|t}\big) C_t^\top.
+\end{aligned}
+</span></p>
+<p>Initialised at <span class="math inline">t = T</span> with the filtered estimate. Smoothed estimates are always at least as precise as filtered ones (<span class="math inline">P_{t|T} \preceq P_{t|t}</span>), with the gap being the information added by observations after <span class="math inline">t</span>.</p>
 </section>
-<section id="non-linear-and-non-gaussian" class="level2">
-<h2 class="anchored" data-anchor-id="non-linear-and-non-gaussian">Non-linear and non-Gaussian</h2>
-<p>Real systems rarely satisfy linearity + Gaussianity. Three extensions:</p>
+<section id="arima-as-a-state-space-model" class="level2">
+<h2 class="anchored" data-anchor-id="arima-as-a-state-space-model">ARIMA as a state-space model</h2>
+<p>Any ARIMA<span class="math inline">(p, d, q)</span> model admits a state-space representation (one of several — the canonical choice is Harvey 1989, ch.&nbsp;4). For an ARMA<span class="math inline">(p, q)</span> process, <span class="math display">
+y_t = \phi_1 y_{t-1} + \cdots + \phi_p y_{t-p} + \theta_1 \varepsilon_{t-1} + \cdots + \theta_q \varepsilon_{t-q} + \varepsilon_t,
+</span> set <span class="math inline">r = \max(p, q+1)</span> and <span class="math display">
+T = \begin{pmatrix}
+\phi_1 &amp; 1 &amp; 0 &amp; \cdots &amp; 0 \\
+\phi_2 &amp; 0 &amp; 1 &amp; \cdots &amp; 0 \\
+\vdots &amp; \vdots &amp; &amp; \ddots &amp; \\
+\phi_{r-1} &amp; 0 &amp; 0 &amp; \cdots &amp; 1 \\
+\phi_r &amp; 0 &amp; 0 &amp; \cdots &amp; 0
+\end{pmatrix}, \quad R = \begin{pmatrix} 1 \\ \theta_1 \\ \theta_2 \\ \vdots \\ \theta_{r-1} \end{pmatrix}, \quad H = (1, 0, \ldots, 0),
+</span> with <span class="math inline">\alpha_t = T \alpha_{t-1} + R \varepsilon_t</span> and <span class="math inline">y_t = H \alpha_t</span> (plus observation noise if desired). Non-stationarity (<span class="math inline">d \ge 1</span>) is handled by differencing <span class="math inline">y_t</span> or by augmenting the state with integrator terms. Seasonal differencing (SARIMA) stacks more states.</p>
+<p>Why this matters practically: <code>statsmodels.tsa.statespace.SARIMAX</code> is in the <code>statespace</code> submodule because the implementation genuinely runs the Kalman filter — the ARMA likelihood is computed via Kalman recursions, not via the pure autoregressive formula. The state-space version handles missing data (skip the observation update at missing <span class="math inline">t</span>), exogenous regressors, and simultaneous MLE over all parameters — things a textbook ARMA implementation can’t.</p>
+</section>
+<section id="unobserved-components-models" class="level2">
+<h2 class="anchored" data-anchor-id="unobserved-components-models">Unobserved-components models</h2>
+<p>A more interpretable use of the state-space framing: decompose <span class="math inline">y_t</span> into additive components with explicit roles.</p>
+<p><strong>Local-level model</strong> (the random walk + noise model, also called the “steady model”): <span class="math display">
+y_t = \mu_t + \varepsilon_t, \qquad \mu_t = \mu_{t-1} + \eta_t.
+</span> The hidden state is a single scalar <span class="math inline">\mu_t</span> — a drifting level. The ratio <span class="math inline">Q/R</span> determines how fast the Kalman filter adapts to new data; this is exactly the smoothing parameter of simple exponential smoothing in the steady-state (Durbin &amp; Koopman 2012, §3.3).</p>
+<p><strong>Local linear trend</strong> (Holt’s method in state-space): <span class="math display">
+y_t = \mu_t + \varepsilon_t, \qquad \mu_t = \mu_{t-1} + \beta_{t-1} + \eta^{(\mu)}_t, \qquad \beta_t = \beta_{t-1} + \eta^{(\beta)}_t.
+</span> Two-dimensional state <span class="math inline">(\mu_t, \beta_t)</span>: current level and current slope. If <span class="math inline">\mathrm{Var}(\eta^{(\beta)}_t) = 0</span> the slope is constant — a deterministic linear trend. Non-zero slope variance lets the trend turn.</p>
+<p><strong>Seasonal.</strong> Dummy-variable seasonal with period <span class="math inline">s</span>: add <span class="math inline">s - 1</span> state components summing to zero in expectation across the period, with a small process noise to allow the seasonal pattern to drift. Combined with level + trend this recovers the Holt–Winters additive model.</p>
+<p><strong>Dynamic regression.</strong> <span class="math inline">y_t = x_t^\top \beta_t + \varepsilon_t</span> with <span class="math inline">\beta_t = \beta_{t-1} + \eta_t</span> — regression with slowly-varying coefficients. Cannot be written as ordinary linear regression; the state-space form is the natural one.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.tsa.statespace.structural <span class="im">import</span> UnobservedComponents</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.tsa.statespace.sarimax <span class="im">import</span> SARIMAX</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Monthly airline passengers — classic test series</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> pd.read_csv(</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline-passengers.csv"</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    index_col<span class="op">=</span><span class="dv">0</span>, parse_dates<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>).squeeze()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> np.log(y)  <span class="co"># multiplicative seasonality → additive on log scale</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Local linear trend + stochastic seasonal(12)</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>mod <span class="op">=</span> UnobservedComponents(y, level<span class="op">=</span><span class="st">"local linear trend"</span>, seasonal<span class="op">=</span><span class="dv">12</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> mod.fit(disp<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(res.summary())</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>res.plot_components(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">7</span>))</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Equivalent SARIMA(0,1,1)(0,1,1)[12] — classic "airline model"</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>sarima <span class="op">=</span> SARIMAX(y, order<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>), seasonal_order<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">12</span>)).fit(disp<span class="op">=</span><span class="va">False</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The unobserved-components fit exposes a decomposition into level, trend, and seasonal components you can plot and interpret. The SARIMA fit on the same data gives comparable one-step forecasts but doesn’t give you the decomposition — that’s the pedagogical tradeoff between the two framings of the same data.</p>
+</section>
+<section id="nonlinear-and-non-gaussian-extensions" class="level2">
+<h2 class="anchored" data-anchor-id="nonlinear-and-non-gaussian-extensions">Nonlinear and non-Gaussian extensions</h2>
+<p>Real systems rarely satisfy the linearity + Gaussianity assumptions exactly. Three families of extensions.</p>
+<p><strong>Extended Kalman filter (EKF).</strong> Linearise the nonlinear state equation <span class="math inline">\alpha_t = f(\alpha_{t-1}) + \eta_t</span> and observation equation <span class="math inline">y_t = h(\alpha_t) + \varepsilon_t</span> around the current mean, using Jacobians of <span class="math inline">f</span> and <span class="math inline">h</span>. Then run the ordinary Kalman recursions. Fast, but biased when the linearisation is poor — the posterior is still treated as Gaussian even when it’s substantially skewed or multimodal.</p>
+<p><strong>Unscented Kalman filter (UKF)</strong> (Julier &amp; Uhlmann 1997). Approximate the push-forward of a Gaussian through <span class="math inline">f</span> by a deterministic set of “sigma points” — chosen so their sample mean and covariance exactly match the input Gaussian. Propagate each sigma point through <span class="math inline">f</span>, then compute a weighted mean and covariance. Captures the first two moments of the push-forward exactly for linear <span class="math inline">f</span> and to third order in <span class="math inline">\alpha</span> for smooth nonlinear <span class="math inline">f</span>. Jacobian-free. Usually outperforms EKF; roughly <span class="math inline">2m + 1</span> function evaluations per step vs <span class="math inline">O(1)</span> for EKF.</p>
+<p><strong>Particle filters</strong> (sequential Monte Carlo). Represent the posterior <span class="math inline">p(\alpha_t \mid y_{1:t})</span> by a weighted sample of “particles” and propagate them through <span class="math inline">f</span>, resampling periodically to prevent weight degeneracy. Handles arbitrary nonlinearities and non-Gaussian noise — the only general-purpose method for strongly non-Gaussian problems (multimodal posteriors, bounded states, discrete-valued states embedded in continuous dynamics). Cost scales with number of particles, which must grow with state dimension; particle filters struggle beyond <span class="math inline">m \gtrsim 10</span> without more sophisticated variants (RBPF, auxiliary PF, SMC samplers). The canonical reference is Doucet &amp; Johansen (2011) “A tutorial on particle filtering and smoothing.”</p>
+<p>For deep-learning-based state-space models — Neural ODEs, latent-SSM world models in RL, Mamba-style structured SSMs for sequence modelling — the linear-Gaussian Kalman machinery is the <em>starting point</em> from which modern methods either extend (variational SSMs; Krishnan, Shalit, Sontag 2017 “Structured Inference Networks” <em>AAAI</em>; arXiv:1609.09869) or depart entirely.</p>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
 <ul>
-<li><strong>Extended Kalman Filter (EKF)</strong>: linearise the dynamics at each step. Classic, but biased for nonlinear systems.</li>
-<li><strong>Unscented Kalman Filter (UKF)</strong>: deterministic sampling + weighted mean — better than EKF.</li>
-<li><strong>Particle filter</strong>: sample-based, handles anything. Expensive but general.</li>
+<li><strong>Identifiability.</strong> With more than a couple of hidden-state components, several parameterisations give identical observed-data likelihoods. MLE will pick <em>some</em> mode but the parameters aren’t individually meaningful unless the model is written carefully. Harvey 1989 Ch. 4 discusses identifiability for structural models explicitly.</li>
+<li><strong>MLE vs Bayesian.</strong> The Kalman filter gives the likelihood; maximising it over the system-matrix parameters is MLE, and the maximiser can land on the boundary (zero process variance = deterministic component). For boundary problems and small samples, Bayesian estimation (Stan, PyMC, or dedicated packages like <code>dynamax</code> and <code>pykalman</code>) is more robust.</li>
+<li><strong>Specification is the hard part.</strong> Deciding whether a trend is stochastic or deterministic, whether seasonality is fixed or time-varying, whether to include a cycle — these are modelling choices, not estimation choices. Fit several candidates, compare via AIC/BIC, check the residuals (white? uncorrelated? Gaussian?) with Ljung–Box and the QQ plot.</li>
+<li><strong>Scaling.</strong> The Kalman filter is <span class="math inline">O(T m^3)</span> per filter pass. Fine for <span class="math inline">m</span> up to dozens; painful for <span class="math inline">m</span> in the thousands. Sparse KF implementations exist but the pure dense recursion is what most libraries actually do.</li>
 </ul>
-<p>For deep-learning-based forecasters (Lecture 4), the state-space framing comes back via <strong>Neural State-Space Models</strong> and <strong>Deep Kalman Filters</strong> — active research area.</p>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Harvey, Andrew C.</strong> <em>Forecasting, Structural Time Series Models and the Kalman Filter</em>. Cambridge University Press, 1989. The reference for structural time series and the ARIMA → state-space translation. Still the clearest derivation of the unobserved-components family.</li>
+<li><strong>Durbin, James &amp; Siem Jan Koopman.</strong> <em>Time Series Analysis by State Space Methods</em> (2nd ed.). Oxford University Press, 2012. The modern comprehensive reference, with likelihood derivations, diffuse initialisation, and non-Gaussian extensions.</li>
+<li><strong>West, Mike &amp; Jeff Harrison.</strong> <em>Bayesian Forecasting and Dynamic Models</em> (2nd ed.). Springer, 1997. The Bayesian treatment of dynamic linear models; the lineage behind <code>bsts</code> in R.</li>
+<li><strong>Rauch, H. E., Tung, F. &amp; Striebel, C. T.</strong> “Maximum likelihood estimates of linear dynamic systems.” <em>AIAA Journal</em> 3(8):1445–1450, 1965. The smoothing paper.</li>
+<li><strong>Julier, Simon J. &amp; Jeffrey K. Uhlmann.</strong> “A new extension of the Kalman filter to nonlinear systems.” <em>Proc. SPIE AeroSense</em> 1997. The UKF.</li>
+<li><strong>Doucet, Arnaud &amp; Adam M. Johansen.</strong> “A tutorial on particle filtering and smoothing: Fifteen years later.” In <em>The Oxford Handbook of Nonlinear Filtering</em>, 2011. The reference for sequential Monte Carlo.</li>
+<li><strong>statsmodels state-space documentation.</strong> <a href="https://www.statsmodels.org/stable/statespace.html" class="uri">https://www.statsmodels.org/stable/statespace.html</a>. <code>UnobservedComponents</code> and <code>SARIMAX</code> are the production-quality implementations in Python; the user guide works through ARIMA, UCM, and VAR in state-space form.</li>
+<li><strong><code>dynamax</code> library</strong> (Linderman et al.). <a href="https://github.com/probml/dynamax" class="uri">https://github.com/probml/dynamax</a>. JAX implementations of KF, EKF, UKF, particle filters, and HMMs — the modern research-grade toolkit.</li>
+</ul>
 </section>
 <section id="next" class="level2">
 <h2 class="anchored" data-anchor-id="next">Next</h2>
-<p>→ <a href="../lectures/04-modern-methods.html">Lecture 4 · Modern methods</a></p>
+<p>→ <a href="../lectures/04-modern-methods.html">Lecture 4 · Modern methods</a> — Prophet, N-BEATS, N-HiTS, TFT, PatchTST, and an honest look at when deep forecasters beat classical ones.</p>
 
 
 <!-- -->
@@ -1234,80 +1310,179 @@ K_t = P_{t \mid t-1} H^T (H P_{t \mid t-1} H^T + R)^{-1},
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "3 · State-space models and Kalman filtering"</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "The modern framing — ARIMA and more as special cases"</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">### Status</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>Draft outline — full derivation + Kalman code to follow.</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "The modern framing — ARIMA, exponential smoothing, and dynamic regression as special cases"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "Linear-Gaussian state-space models, the Kalman filter and RTS smoother derived from Bayes' rule, ARIMA and unobserved-components models in state-space form, and the EKF/UKF/particle-filter extensions for nonlinear/non-Gaussian settings."</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## The framing</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>A **state-space model** (SSM) factors a time series into an unobserved state that evolves, and observations that depend on the state:</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>**State equation**: $x_t = F_t x_{t-1} + w_t$, $w_t \sim \mathcal{N}(0, Q_t)$ ("how the hidden state evolves").</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>**Observation equation**: $y_t = H_t x_t + v_t$, $v_t \sim \mathcal{N}(0, R_t)$ ("what we actually see").</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>The job: estimate $x_t$ (and future $y_t$) given observations $y_1, \ldots, y_t$.</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why state-space</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Universal framing.** ARIMA, exponential smoothing, structural time series, dynamic factor models — all cast as SSMs with different $(F, H, Q, R)$.</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Handles missing data trivially.** Just skip the observation equation for missing $t$.</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Handles non-stationary, time-varying, and multivariate seamlessly.**</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Provides natural uncertainty quantification** via the Kalman filter.</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="fu">## The Kalman filter</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>For linear-Gaussian SSMs, the Kalman filter computes the exact Bayesian posterior $p(x_t \mid y_{1:t})$ recursively. Two alternating steps:</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>**Predict:**</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>\hat{x}_{t \mid t-1} = F \hat{x}_{t-1 \mid t-1}, \qquad P_{t \mid t-1} = F P_{t-1 \mid t-1} F^T + Q.</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Write a time series as a linear-Gaussian state-space model and identify the system matrices $(T_t, H_t, Q_t, R_t)$ for each classical decomposition.</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Derive the Kalman filter's predict and update recursions from the properties of jointly Gaussian conditionals.</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Cast an ARIMA$(p, d, q)$ model in state-space form and explain why <span class="in">`statsmodels.tsa.statespace.SARIMAX`</span> is *faster*, not slower, than a pure ARMA implementation.</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Pick between the extended Kalman filter, the unscented Kalman filter, and particle filters when the model is nonlinear or non-Gaussian — and know what each one actually assumes.</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="fu">## The general linear-Gaussian state-space model</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>A time series $(y_t)$ is modelled as the noisy observation of a hidden Markov state $(\alpha_t)$:</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>\begin{aligned}</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>y_t &amp;= H_t \, \alpha_t + \varepsilon_t, \quad &amp;\varepsilon_t &amp;\sim \mathcal{N}(0, R_t), <span class="sc">\\</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>\alpha_t &amp;= T_t \, \alpha_{t-1} + \eta_t, \quad &amp;\eta_t &amp;\sim \mathcal{N}(0, Q_t),</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>\end{aligned}</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>with $\alpha_0 \sim \mathcal{N}(a_0, P_0)$ and $(\varepsilon_t), (\eta_t)$ mutually and serially independent. In full generality $y_t$ may be vector-valued (dimension $p$), $\alpha_t$ is the state vector (dimension $m$), and the system matrices $T_t, H_t, Q_t, R_t$ may themselves be time-varying.</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>The inference problem splits into three standard targets:</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Filtering.** $p(\alpha_t \mid y_{1:t})$ — best guess of the current state given data so far. The Kalman filter.</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Smoothing.** $p(\alpha_t \mid y_{1:T})$ for $t \le T$ — best retrospective guess given all data. The Rauch–Tung–Striebel smoother.</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Prediction.** $p(\alpha_{t+h} \mid y_{1:t})$ and $p(y_{t+h} \mid y_{1:t})$ — forecasts.</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>In the linear-Gaussian case, each of these posteriors is Gaussian and we only need to track its mean and covariance.</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="fu">## The Kalman filter, derived</span></span>
 <span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>**Update** (given observation $y_t$):</span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>K_t = P_{t \mid t-1} H^T (H P_{t \mid t-1} H^T + R)^{-1},</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>Because the model is linear-Gaussian, the joint of $(\alpha_{1:T}, y_{1:T})$ is Gaussian. Conditioning on $y_{1:t}$ preserves Gaussianity, so $p(\alpha_t \mid y_{1:t}) = \mathcal{N}(\hat\alpha_{t|t}, P_{t|t})$ for some mean and covariance to be derived.</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>**Predict step.** From $\alpha_{t-1} \mid y_{1:t-1} \sim \mathcal{N}(\hat\alpha_{t-1|t-1}, P_{t-1|t-1})$ and the state equation,</span>
 <span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>\hat{x}_{t \mid t} = \hat{x}_{t \mid t-1} + K_t (y_t - H \hat{x}_{t \mid t-1}), \qquad P_{t \mid t} = (I - K_t H) P_{t \mid t-1}.</span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>$K_t$ is the **Kalman gain** — how much to trust the new observation vs the prediction.</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.tsa.statespace.structural <span class="im">import</span> UnobservedComponents</span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>mod <span class="op">=</span> UnobservedComponents(y, level<span class="op">=</span><span class="st">"local linear trend"</span>, seasonal<span class="op">=</span><span class="dv">12</span>)</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> mod.fit()</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>res.plot_components()</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="fu">## Classical applications</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>\hat\alpha_{t|t-1} = T_t \hat\alpha_{t-1|t-1}, \qquad P_{t|t-1} = T_t P_{t-1|t-1} T_t^\top + Q_t.</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>**Update step.** The observation $y_t$ has conditional distribution</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>y_t \mid y_{1:t-1} \sim \mathcal{N}(H_t \hat\alpha_{t|t-1}, \, F_t), \qquad F_t = H_t P_{t|t-1} H_t^\top + R_t,</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>and the joint $(\alpha_t, y_t) \mid y_{1:t-1}$ is bivariate Gaussian with cross-covariance $P_{t|t-1} H_t^\top$. Applying the Gaussian conditional-distribution formula,</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>\hat\alpha_{t|t} = \hat\alpha_{t|t-1} + K_t (y_t - H_t \hat\alpha_{t|t-1}), \qquad P_{t|t} = (I - K_t H_t) P_{t|t-1},</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>with the **Kalman gain**</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>K_t = P_{t|t-1} H_t^\top F_t^{-1}.</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>$$</span>
 <span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Local-level model**: $x_t = x_{t-1} + w_t$, $y_t = x_t + v_t$. A random walk + noise. Equivalent to exponential smoothing with a specific smoothing constant.</span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Local linear trend**: adds a velocity state. Equivalent to Holt's method.</span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Seasonal**: adds a periodic state with $s - 1$ free parameters. Equivalent to Holt-Winters.</span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dynamic regression**: time-varying regression coefficients.</span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>ARIMA can be cast as a state-space model too — statsmodels does this under the hood, which is why <span class="in">`SARIMAX`</span> is in the <span class="in">`statespace`</span> submodule.</span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="fu">## Non-linear and non-Gaussian</span></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>Real systems rarely satisfy linearity + Gaussianity. Three extensions:</span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Extended Kalman Filter (EKF)**: linearise the dynamics at each step. Classic, but biased for nonlinear systems.</span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Unscented Kalman Filter (UKF)**: deterministic sampling + weighted mean — better than EKF.</span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Particle filter**: sample-based, handles anything. Expensive but general.</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>For deep-learning-based forecasters (Lecture 4), the state-space framing comes back via **Neural State-Space Models** and **Deep Kalman Filters** — active research area.</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>The innovation $\nu_t = y_t - H_t \hat\alpha_{t|t-1}$ is the part of the new observation not predicted by the model. The Kalman gain decides how much of it to trust: small $R_t$ relative to $H_t P_{t|t-1} H_t^\top$ means the observation is precise, $K_t$ is large, and $\hat\alpha_{t|t}$ moves toward the data. Large $R_t$ means noisy observations and $K_t$ is small — stay close to the prediction.</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>**Marginal likelihood.** As a by-product,</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>\log p(y_{1:T}) = -\tfrac{1}{2} \sum_{t=1}^{T} \Big(\log |2\pi F_t| + \nu_t^\top F_t^{-1} \nu_t\Big),</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>which is what MLE for state-space models optimises — the Kalman filter run for a candidate parameter vector gives both the filtered states *and* the likelihood, all in $O(T m^3)$.</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="fu">## The RTS smoother</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>To get $p(\alpha_t \mid y_{1:T})$ for $t &lt; T$ — using *future* data as well — run the Kalman filter forward, then a backward recursion (Rauch, Tung, Striebel 1965):</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>\begin{aligned}</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>C_t &amp;= P_{t|t} T_{t+1}^\top P_{t+1|t}^{-1}, <span class="sc">\\</span></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>\hat\alpha_{t|T} &amp;= \hat\alpha_{t|t} + C_t \big(\hat\alpha_{t+1|T} - \hat\alpha_{t+1|t}\big), <span class="sc">\\</span></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>P_{t|T} &amp;= P_{t|t} + C_t \big(P_{t+1|T} - P_{t+1|t}\big) C_t^\top.</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>\end{aligned}</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>$$</span>
 <span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 4 · Modern methods</span><span class="co">](04-modern-methods.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>Initialised at $t = T$ with the filtered estimate. Smoothed estimates are always at least as precise as filtered ones ($P_{t|T} \preceq P_{t|t}$), with the gap being the information added by observations after $t$.</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a><span class="fu">## ARIMA as a state-space model</span></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>Any ARIMA$(p, d, q)$ model admits a state-space representation (one of several — the canonical choice is Harvey 1989, ch. 4). For an ARMA$(p, q)$ process,</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>y_t = \phi_1 y_{t-1} + \cdots + \phi_p y_{t-p} + \theta_1 \varepsilon_{t-1} + \cdots + \theta_q \varepsilon_{t-q} + \varepsilon_t,</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>set $r = \max(p, q+1)$ and</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>T = \begin{pmatrix}</span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>\phi_1 &amp; 1 &amp; 0 &amp; \cdots &amp; 0 <span class="sc">\\</span></span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>\phi_2 &amp; 0 &amp; 1 &amp; \cdots &amp; 0 <span class="sc">\\</span></span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>\vdots &amp; \vdots &amp; &amp; \ddots &amp; <span class="sc">\\</span></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>\phi_{r-1} &amp; 0 &amp; 0 &amp; \cdots &amp; 1 <span class="sc">\\</span></span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>\phi_r &amp; 0 &amp; 0 &amp; \cdots &amp; 0</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>\end{pmatrix}, \quad R = \begin{pmatrix} 1 <span class="sc">\\</span> \theta_1 <span class="sc">\\</span> \theta_2 <span class="sc">\\</span> \vdots <span class="sc">\\</span> \theta_{r-1} \end{pmatrix}, \quad H = (1, 0, \ldots, 0),</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>with $\alpha_t = T \alpha_{t-1} + R \varepsilon_t$ and $y_t = H \alpha_t$ (plus observation noise if desired). Non-stationarity ($d \ge 1$) is handled by differencing $y_t$ or by augmenting the state with integrator terms. Seasonal differencing (SARIMA) stacks more states.</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>Why this matters practically: <span class="in">`statsmodels.tsa.statespace.SARIMAX`</span> is in the <span class="in">`statespace`</span> submodule because the implementation genuinely runs the Kalman filter — the ARMA likelihood is computed via Kalman recursions, not via the pure autoregressive formula. The state-space version handles missing data (skip the observation update at missing $t$), exogenous regressors, and simultaneous MLE over all parameters — things a textbook ARMA implementation can't.</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="fu">## Unobserved-components models</span></span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>A more interpretable use of the state-space framing: decompose $y_t$ into additive components with explicit roles.</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>**Local-level model** (the random walk + noise model, also called the "steady model"):</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>y_t = \mu_t + \varepsilon_t, \qquad \mu_t = \mu_{t-1} + \eta_t.</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>The hidden state is a single scalar $\mu_t$ — a drifting level. The ratio $Q/R$ determines how fast the Kalman filter adapts to new data; this is exactly the smoothing parameter of simple exponential smoothing in the steady-state (Durbin &amp; Koopman 2012, §3.3).</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>**Local linear trend** (Holt's method in state-space):</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>y_t = \mu_t + \varepsilon_t, \qquad \mu_t = \mu_{t-1} + \beta_{t-1} + \eta^{(\mu)}_t, \qquad \beta_t = \beta_{t-1} + \eta^{(\beta)}_t.</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>Two-dimensional state $(\mu_t, \beta_t)$: current level and current slope. If $\mathrm{Var}(\eta^{(\beta)}_t) = 0$ the slope is constant — a deterministic linear trend. Non-zero slope variance lets the trend turn.</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>**Seasonal.** Dummy-variable seasonal with period $s$: add $s - 1$ state components summing to zero in expectation across the period, with a small process noise to allow the seasonal pattern to drift. Combined with level + trend this recovers the Holt–Winters additive model.</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>**Dynamic regression.** $y_t = x_t^\top \beta_t + \varepsilon_t$ with $\beta_t = \beta_{t-1} + \eta_t$ — regression with slowly-varying coefficients. Cannot be written as ordinary linear regression; the state-space form is the natural one.</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.tsa.statespace.structural <span class="im">import</span> UnobservedComponents</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.tsa.statespace.sarimax <span class="im">import</span> SARIMAX</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="co"># Monthly airline passengers — classic test series</span></span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> pd.read_csv(</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>    <span class="st">"https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline-passengers.csv"</span>,</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>    index_col<span class="op">=</span><span class="dv">0</span>, parse_dates<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>).squeeze()</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> np.log(y)  <span class="co"># multiplicative seasonality → additive on log scale</span></span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a><span class="co"># Local linear trend + stochastic seasonal(12)</span></span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>mod <span class="op">=</span> UnobservedComponents(y, level<span class="op">=</span><span class="st">"local linear trend"</span>, seasonal<span class="op">=</span><span class="dv">12</span>)</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> mod.fit(disp<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(res.summary())</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>res.plot_components(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">7</span>))</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a><span class="co"># Equivalent SARIMA(0,1,1)(0,1,1)[12] — classic "airline model"</span></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>sarima <span class="op">=</span> SARIMAX(y, order<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>), seasonal_order<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">12</span>)).fit(disp<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>The unobserved-components fit exposes a decomposition into level, trend, and seasonal components you can plot and interpret. The SARIMA fit on the same data gives comparable one-step forecasts but doesn't give you the decomposition — that's the pedagogical tradeoff between the two framings of the same data.</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a><span class="fu">## Nonlinear and non-Gaussian extensions</span></span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>Real systems rarely satisfy the linearity + Gaussianity assumptions exactly. Three families of extensions.</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>**Extended Kalman filter (EKF).** Linearise the nonlinear state equation $\alpha_t = f(\alpha_{t-1}) + \eta_t$ and observation equation $y_t = h(\alpha_t) + \varepsilon_t$ around the current mean, using Jacobians of $f$ and $h$. Then run the ordinary Kalman recursions. Fast, but biased when the linearisation is poor — the posterior is still treated as Gaussian even when it's substantially skewed or multimodal.</span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>**Unscented Kalman filter (UKF)** (Julier &amp; Uhlmann 1997). Approximate the push-forward of a Gaussian through $f$ by a deterministic set of "sigma points" — chosen so their sample mean and covariance exactly match the input Gaussian. Propagate each sigma point through $f$, then compute a weighted mean and covariance. Captures the first two moments of the push-forward exactly for linear $f$ and to third order in $\alpha$ for smooth nonlinear $f$. Jacobian-free. Usually outperforms EKF; roughly $2m + 1$ function evaluations per step vs $O(1)$ for EKF.</span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>**Particle filters** (sequential Monte Carlo). Represent the posterior $p(\alpha_t \mid y_{1:t})$ by a weighted sample of "particles" and propagate them through $f$, resampling periodically to prevent weight degeneracy. Handles arbitrary nonlinearities and non-Gaussian noise — the only general-purpose method for strongly non-Gaussian problems (multimodal posteriors, bounded states, discrete-valued states embedded in continuous dynamics). Cost scales with number of particles, which must grow with state dimension; particle filters struggle beyond $m \gtrsim 10$ without more sophisticated variants (RBPF, auxiliary PF, SMC samplers). The canonical reference is Doucet &amp; Johansen (2011) "A tutorial on particle filtering and smoothing."</span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>For deep-learning-based state-space models — Neural ODEs, latent-SSM world models in RL, Mamba-style structured SSMs for sequence modelling — the linear-Gaussian Kalman machinery is the *starting point* from which modern methods either extend (variational SSMs; Krishnan, Shalit, Sontag 2017 "Structured Inference Networks" *AAAI*; arXiv:1609.09869) or depart entirely.</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Identifiability.** With more than a couple of hidden-state components, several parameterisations give identical observed-data likelihoods. MLE will pick *some* mode but the parameters aren't individually meaningful unless the model is written carefully. Harvey 1989 Ch. 4 discusses identifiability for structural models explicitly.</span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**MLE vs Bayesian.** The Kalman filter gives the likelihood; maximising it over the system-matrix parameters is MLE, and the maximiser can land on the boundary (zero process variance = deterministic component). For boundary problems and small samples, Bayesian estimation (Stan, PyMC, or dedicated packages like <span class="in">`dynamax`</span> and <span class="in">`pykalman`</span>) is more robust.</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Specification is the hard part.** Deciding whether a trend is stochastic or deterministic, whether seasonality is fixed or time-varying, whether to include a cycle — these are modelling choices, not estimation choices. Fit several candidates, compare via AIC/BIC, check the residuals (white? uncorrelated? Gaussian?) with Ljung–Box and the QQ plot.</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Scaling.** The Kalman filter is $O(T m^3)$ per filter pass. Fine for $m$ up to dozens; painful for $m$ in the thousands. Sparse KF implementations exist but the pure dense recursion is what most libraries actually do.</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Harvey, Andrew C.** *Forecasting, Structural Time Series Models and the Kalman Filter*. Cambridge University Press, 1989. The reference for structural time series and the ARIMA → state-space translation. Still the clearest derivation of the unobserved-components family.</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Durbin, James &amp; Siem Jan Koopman.** *Time Series Analysis by State Space Methods* (2nd ed.). Oxford University Press, 2012. The modern comprehensive reference, with likelihood derivations, diffuse initialisation, and non-Gaussian extensions.</span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**West, Mike &amp; Jeff Harrison.** *Bayesian Forecasting and Dynamic Models* (2nd ed.). Springer, 1997. The Bayesian treatment of dynamic linear models; the lineage behind <span class="in">`bsts`</span> in R.</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rauch, H. E., Tung, F. &amp; Striebel, C. T.** "Maximum likelihood estimates of linear dynamic systems." *AIAA Journal* 3(8):1445–1450, 1965. The smoothing paper.</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Julier, Simon J. &amp; Jeffrey K. Uhlmann.** "A new extension of the Kalman filter to nonlinear systems." *Proc. SPIE AeroSense* 1997. The UKF.</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Doucet, Arnaud &amp; Adam M. Johansen.** "A tutorial on particle filtering and smoothing: Fifteen years later." In *The Oxford Handbook of Nonlinear Filtering*, 2011. The reference for sequential Monte Carlo.</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**statsmodels state-space documentation.** <span class="ot">&lt;https://www.statsmodels.org/stable/statespace.html&gt;</span>. <span class="in">`UnobservedComponents`</span> and <span class="in">`SARIMAX`</span> are the production-quality implementations in Python; the user guide works through ARIMA, UCM, and VAR in state-space form.</span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`dynamax` library** (Linderman et al.). <span class="ot">&lt;https://github.com/probml/dynamax&gt;</span>. JAX implementations of KF, EKF, UKF, particle filters, and HMMs — the modern research-grade toolkit.</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 4 · Modern methods</span><span class="co">](04-modern-methods.qmd)</span> — Prophet, N-BEATS, N-HiTS, TFT, PatchTST, and an honest look at when deep forecasters beat classical ones.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">

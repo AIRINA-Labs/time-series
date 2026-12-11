@@ -6,6 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="How to evaluate a forecast honestly — walk-forward backtesting, scale-free metrics (MASE, sMAPE), quantile loss, prediction-interval coverage, and the Diebold–Mariano / Giacomini–White tests for comparing forecasters.">
 
 <title>5 · Forecast evaluation – Time Series — AIRINA Labs</title>
 <style>
@@ -535,18 +536,17 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#the-one-rule" id="toc-the-one-rule" class="nav-link active" data-scroll-target="#the-one-rule">The one rule</a></li>
-  <li><a href="#backtesting-with-rolling-origin" id="toc-backtesting-with-rolling-origin" class="nav-link" data-scroll-target="#backtesting-with-rolling-origin">Backtesting with rolling origin</a>
-  <ul class="collapse">
-  <li><a href="#fixed-holdout" id="toc-fixed-holdout" class="nav-link" data-scroll-target="#fixed-holdout">Fixed holdout</a></li>
-  <li><a href="#expanding-window-growing-train-set" id="toc-expanding-window-growing-train-set" class="nav-link" data-scroll-target="#expanding-window-growing-train-set">Expanding-window (growing train set)</a></li>
-  <li><a href="#sliding-window-fixed-size-train-set" id="toc-sliding-window-fixed-size-train-set" class="nav-link" data-scroll-target="#sliding-window-fixed-size-train-set">Sliding-window (fixed-size train set)</a></li>
-  </ul></li>
-  <li><a href="#metrics-that-actually-measure-what-you-care-about" id="toc-metrics-that-actually-measure-what-you-care-about" class="nav-link" data-scroll-target="#metrics-that-actually-measure-what-you-care-about">Metrics that actually measure what you care about</a></li>
-  <li><a href="#interval-calibration-the-under-reported-metric" id="toc-interval-calibration-the-under-reported-metric" class="nav-link" data-scroll-target="#interval-calibration-the-under-reported-metric">Interval calibration (the under-reported metric)</a></li>
-  <li><a href="#the-naive-baselines-you-must-beat" id="toc-the-naive-baselines-you-must-beat" class="nav-link" data-scroll-target="#the-naive-baselines-you-must-beat">The naive baselines you must beat</a></li>
-  <li><a href="#the-honest-checklist" id="toc-the-honest-checklist" class="nav-link" data-scroll-target="#the-honest-checklist">The honest checklist</a></li>
-  <li><a href="#return" id="toc-return" class="nav-link" data-scroll-target="#return">Return</a></li>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#the-one-rule" id="toc-the-one-rule" class="nav-link" data-scroll-target="#the-one-rule">The one rule</a></li>
+  <li><a href="#walk-forward-rolling-origin-validation" id="toc-walk-forward-rolling-origin-validation" class="nav-link" data-scroll-target="#walk-forward-rolling-origin-validation">Walk-forward (rolling-origin) validation</a></li>
+  <li><a href="#point-forecast-metrics-and-when-each-one-lies" id="toc-point-forecast-metrics-and-when-each-one-lies" class="nav-link" data-scroll-target="#point-forecast-metrics-and-when-each-one-lies">Point-forecast metrics, and when each one lies</a></li>
+  <li><a href="#probabilistic-forecasts-pinball-loss-and-coverage" id="toc-probabilistic-forecasts-pinball-loss-and-coverage" class="nav-link" data-scroll-target="#probabilistic-forecasts-pinball-loss-and-coverage">Probabilistic forecasts: pinball loss and coverage</a></li>
+  <li><a href="#backtesting-pitfalls" id="toc-backtesting-pitfalls" class="nav-link" data-scroll-target="#backtesting-pitfalls">Backtesting pitfalls</a></li>
+  <li><a href="#forecast-comparison-dieboldmariano-and-giacominiwhite" id="toc-forecast-comparison-dieboldmariano-and-giacominiwhite" class="nav-link" data-scroll-target="#forecast-comparison-dieboldmariano-and-giacominiwhite">Forecast comparison: Diebold–Mariano and Giacomini–White</a></li>
+  <li><a href="#the-honest-evaluation-checklist" id="toc-the-honest-evaluation-checklist" class="nav-link" data-scroll-target="#the-honest-evaluation-checklist">The honest evaluation checklist</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/time-series/edit/main/lectures/05-evaluation.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/time-series/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -557,9 +557,14 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-the-ts-problem.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/05-evaluation.html">5 · Forecast evaluation</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">5 · Forecast evaluation</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">Backtesting, metrics, interval calibration — what tutorials routinely skip</p>
+<p class="subtitle lead">Walk-forward validation, MASE, pinball loss, interval coverage, and the backtesting pitfalls that invalidate most reported results</p>
 </div>
 
+<div>
+  <div class="description">
+    How to evaluate a forecast honestly — walk-forward backtesting, scale-free metrics (MASE, sMAPE), quantile loss, prediction-interval coverage, and the Diebold–Mariano / Giacomini–White tests for comparing forecasters.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -574,127 +579,230 @@ window.Quarto = {
 </header>
 
 
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Status
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Draft outline — expanding with reliability-diagram example.</p>
-</div>
-</div>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
+<ul>
+<li>Explain why random <span class="math inline">k</span>-fold cross-validation is invalid for time series, and set up walk-forward (rolling-origin) validation correctly.</li>
+<li>Choose between MAE, RMSE, MAPE, sMAPE, and MASE — knowing the failure mode of each — and justify MASE as the scale-free default.</li>
+<li>Evaluate probabilistic forecasts with pinball loss and prediction-interval coverage, not just point error.</li>
+<li>Recognise look-ahead bias, survivorship bias, and multiple-comparisons inflation in backtests, and name the Diebold–Mariano and Giacomini–White tests for formal forecast comparison.</li>
+</ul>
+</section>
 <section id="the-one-rule" class="level2">
 <h2 class="anchored" data-anchor-id="the-one-rule">The one rule</h2>
-<p><strong>Never shuffle a time series.</strong> Random splits leak the future into the past. Every validation strategy for time series preserves temporal order.</p>
+<p><strong>Never shuffle a time series.</strong> Random <span class="math inline">k</span>-fold cross-validation picks training points from both before and after the validation points. Your model then sees the future when learning to predict the past. Every metric computed on such a split is inflated, often by orders of magnitude.</p>
+<p>The fix: every validation strategy for time series preserves the temporal order. Training data always precedes validation data on the timeline.</p>
 </section>
-<section id="backtesting-with-rolling-origin" class="level2">
-<h2 class="anchored" data-anchor-id="backtesting-with-rolling-origin">Backtesting with rolling origin</h2>
-<p>Three valid validation schemes:</p>
-<section id="fixed-holdout" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-holdout">Fixed holdout</h3>
-<p>Simple train / test split by time. The test set is the final slice of the series. Fine for a first-pass evaluation, but you get one test set, one number.</p>
+<section id="walk-forward-rolling-origin-validation" class="level2">
+<h2 class="anchored" data-anchor-id="walk-forward-rolling-origin-validation">Walk-forward (rolling-origin) validation</h2>
+<p>Three valid schemes. All of them cut the series at a sequence of origins <span class="math inline">T_0 &lt; T_1 &lt; \cdots &lt; T_K</span> and evaluate forecasts made <em>at</em> each origin against actuals <em>after</em> it.</p>
+<p><strong>Fixed-holdout split.</strong> Train on <span class="math inline">y_{1:T_0}</span>, forecast on <span class="math inline">y_{T_0+1:T}</span>, score. One split, one number. Fine for a sanity check; statistically unreliable for choosing between models.</p>
+<p><strong>Expanding-window (growing training set).</strong> The canonical backtest: <span class="math display">
+\text{for } k = 0, 1, \ldots, K: \quad \text{train on } y_{1:T_k}, \; \text{forecast } y_{T_k+1:T_k+h}, \; \text{score.}
+</span> Averages errors over <span class="math inline">K+1</span> origins — much more statistically informative than a single split. Training set grows each step, which matches the production setup where you retrain periodically with all accumulated data.</p>
+<p><strong>Sliding-window (fixed-size training set).</strong> Same cadence, but drop the oldest observations each step so the training window has fixed length. Use when old data is no longer representative of the present — regime changes, concept drift, pandemics, business pivots.</p>
+<p>A worked example in <code>sklearn</code> and <code>statsforecast</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> TimeSeriesSplit</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsforecast <span class="im">import</span> StatsForecast</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsforecast.models <span class="im">import</span> AutoARIMA, SeasonalNaive</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># sklearn-style: expanding window on a single series</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> pd.Series(...)  <span class="co"># your series, time-indexed</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>tscv <span class="op">=</span> TimeSeriesSplit(n_splits<span class="op">=</span><span class="dv">10</span>, test_size<span class="op">=</span><span class="dv">24</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>errors <span class="op">=</span> []</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> train_idx, test_idx <span class="kw">in</span> tscv.split(y):</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    y_train, y_test <span class="op">=</span> y.iloc[train_idx], y.iloc[test_idx]</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># fit your model on y_train, forecast test_size steps</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    y_hat <span class="op">=</span> your_model_fit_and_predict(y_train, h<span class="op">=</span><span class="bu">len</span>(test_idx))</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    errors.append(np.<span class="bu">abs</span>(y_test.values <span class="op">-</span> y_hat).mean())</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Mean MAE across </span><span class="sc">{</span><span class="bu">len</span>(errors)<span class="sc">}</span><span class="ss"> folds: </span><span class="sc">{</span>np<span class="sc">.</span>mean(errors)<span class="sc">:.3f}</span><span class="ss"> ± </span><span class="sc">{</span>np<span class="sc">.</span>std(errors)<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="co"># statsforecast: built-in cross_validation across many series in parallel</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> pd.DataFrame({<span class="st">"unique_id"</span>: ..., <span class="st">"ds"</span>: ..., <span class="st">"y"</span>: ...})</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>sf <span class="op">=</span> StatsForecast(models<span class="op">=</span>[AutoARIMA(season_length<span class="op">=</span><span class="dv">12</span>), SeasonalNaive(season_length<span class="op">=</span><span class="dv">12</span>)],</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>                   freq<span class="op">=</span><span class="st">"M"</span>, n_jobs<span class="op">=-</span><span class="dv">1</span>)</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>cv_df <span class="op">=</span> sf.cross_validation(df<span class="op">=</span>df, h<span class="op">=</span><span class="dv">12</span>, step_size<span class="op">=</span><span class="dv">12</span>, n_windows<span class="op">=</span><span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>statsforecast.cross_validation</code> is the production tool — it parallelises across series, uses expanding windows by default, and returns a tidy DataFrame of (cutoff, horizon, model, forecast, actual) that you can score with any metric.</p>
 </section>
-<section id="expanding-window-growing-train-set" class="level3">
-<h3 class="anchored" data-anchor-id="expanding-window-growing-train-set">Expanding-window (growing train set)</h3>
-<ul>
-<li>Train on <span class="math inline">y_{1:T_0}</span>, forecast <span class="math inline">h</span> steps ahead, measure.</li>
-<li>Extend: train on <span class="math inline">y_{1:T_0 + 1}</span>, forecast <span class="math inline">h</span> steps, measure.</li>
-<li>Repeat to the end of the series.</li>
-</ul>
-<p>Averages <span class="math inline">T - T_0 - h + 1</span> forecast errors — far more statistically informative than a single split.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> TimeSeriesSplit</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>tscv <span class="op">=</span> TimeSeriesSplit(n_splits<span class="op">=</span><span class="dv">5</span>, test_size<span class="op">=</span><span class="dv">12</span>)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> train_idx, test_idx <span class="kw">in</span> tscv.split(y):</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</section>
-<section id="sliding-window-fixed-size-train-set" class="level3">
-<h3 class="anchored" data-anchor-id="sliding-window-fixed-size-train-set">Sliding-window (fixed-size train set)</h3>
-<p>Same as expanding, but drop the oldest observations each step. Use when old data is no longer representative (regime changes, concept drift).</p>
-</section>
-</section>
-<section id="metrics-that-actually-measure-what-you-care-about" class="level2">
-<h2 class="anchored" data-anchor-id="metrics-that-actually-measure-what-you-care-about">Metrics that actually measure what you care about</h2>
+<section id="point-forecast-metrics-and-when-each-one-lies" class="level2">
+<h2 class="anchored" data-anchor-id="point-forecast-metrics-and-when-each-one-lies">Point-forecast metrics, and when each one lies</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>Metric</th>
 <th>Formula</th>
-<th>When</th>
+<th>Scale</th>
+<th>Fails on</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><strong>MAE</strong></td>
-<td><span class="math inline">\frac{1}{h}\sum |y_t - \hat{y}_t|</span></td>
-<td>Robust, intuitive, scale-dependent</td>
+<td><span class="math inline">\tfrac{1}{h} \sum_t \lvert y_t - \hat y_t \rvert</span></td>
+<td>series units</td>
+<td>cross-series comparison</td>
 </tr>
 <tr class="even">
 <td><strong>RMSE</strong></td>
-<td><span class="math inline">\sqrt{\frac{1}{h}\sum (y_t - \hat{y}_t)^2}</span></td>
-<td>Penalises big errors, scale-dependent</td>
+<td><span class="math inline">\sqrt{\tfrac{1}{h} \sum_t (y_t - \hat y_t)^2}</span></td>
+<td>series units</td>
+<td>outlier-heavy series (over-penalises big errors)</td>
 </tr>
 <tr class="odd">
 <td><strong>MAPE</strong></td>
-<td><span class="math inline">\frac{100}{h}\sum \frac{|y_t - \hat{y}_t|}{|y_t|}</span></td>
-<td>Scale-free, but breaks on <span class="math inline">y_t = 0</span></td>
+<td><span class="math inline">\tfrac{100}{h} \sum_t \lvert (y_t - \hat y_t) / y_t \rvert</span></td>
+<td>percent</td>
+<td><span class="math inline">y_t \to 0</span> (explodes); asymmetric under/over-forecast</td>
 </tr>
 <tr class="even">
-<td><strong>SMAPE</strong></td>
-<td><span class="math inline">\frac{100}{h}\sum \frac{|y_t - \hat{y}_t|}{(|y_t| + |\hat{y}_t|)/2}</span></td>
-<td>Bounded, handles zeros</td>
+<td><strong>sMAPE</strong></td>
+<td><span class="math inline">\tfrac{100}{h} \sum_t \lvert y_t - \hat y_t \rvert / \big(\tfrac{\lvert y_t \rvert + \lvert \hat y_t \rvert}{2}\big)</span></td>
+<td>percent</td>
+<td>still asymmetric; undefined when <span class="math inline">y_t = \hat y_t = 0</span></td>
 </tr>
 <tr class="odd">
 <td><strong>MASE</strong></td>
-<td>MAE scaled by in-sample naive-forecast MAE</td>
-<td>Scale-free, no divide-by-zero, portable across series</td>
+<td><span class="math inline">\tfrac{1}{h} \sum_t \lvert y_t - \hat y_t \rvert \;/\; \tfrac{1}{T-s} \sum_{t=s+1}^T \lvert y_t - y_{t-s} \rvert</span></td>
+<td>unitless</td>
+<td>— (robust default)</td>
 </tr>
 </tbody>
 </table>
-<p><strong>MASE</strong> (Mean Absolute Scaled Error, Hyndman 2006) is the recommended default for cross-series comparison. Interpretation: MASE &lt; 1 means your forecast beats a naive baseline; MASE &gt; 1 means you’re worse than doing nothing.</p>
-</section>
-<section id="interval-calibration-the-under-reported-metric" class="level2">
-<h2 class="anchored" data-anchor-id="interval-calibration-the-under-reported-metric">Interval calibration (the under-reported metric)</h2>
-<p>Point forecasts are half the story. <strong>Prediction intervals</strong> matter equally — for risk management, capacity planning, honest reporting.</p>
-<p>A 95% prediction interval should contain the actual observed value <strong>95% of the time</strong> (over many backtest folds). Measure this: compute the empirical coverage rate; compare to the nominal level.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>inside <span class="op">=</span> ((y_test <span class="op">&gt;=</span> lower) <span class="op">&amp;</span> (y_test <span class="op">&lt;=</span> upper)).mean()</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Nominal: 95%, empirical: </span><span class="sc">{</span>inside<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>A well-calibrated 95% interval has empirical coverage 94–96%. Under-coverage means over-confident intervals (too narrow). Over-coverage means under-confident (too wide; forecasts are “useless but honest”).</p>
-<p>Most published forecasts don’t report this. Yours should.</p>
-</section>
-<section id="the-naive-baselines-you-must-beat" class="level2">
-<h2 class="anchored" data-anchor-id="the-naive-baselines-you-must-beat">The naive baselines you must beat</h2>
-<p>Before claiming victory with any model:</p>
+<p><strong>MAPE is a trap</strong> despite its popularity. Three independent failures:</p>
 <ol type="1">
-<li><strong>Naive</strong>: <span class="math inline">\hat{y}_{t+h} = y_t</span>.</li>
-<li><strong>Seasonal naive</strong>: <span class="math inline">\hat{y}_{t+h} = y_{t+h-s}</span> for seasonal period <span class="math inline">s</span>.</li>
-<li><strong>Mean forecast</strong>: <span class="math inline">\hat{y}_{t+h} = \bar{y}</span>.</li>
-<li><strong>Drift forecast</strong>: naive plus a linear extrapolation.</li>
+<li><strong>Division by zero</strong> when the target is zero or near-zero — common in intermittent demand, retail SKUs, financial returns.</li>
+<li><strong>Asymmetric penalty.</strong> A forecast of <span class="math inline">0.5 y</span> when the truth is <span class="math inline">y</span> gives MAPE <span class="math inline">= 50\%</span>. A forecast of <span class="math inline">2y</span> when the truth is <span class="math inline">y</span> gives MAPE <span class="math inline">= 100\%</span>. Over-forecasts are penalised more than under-forecasts of equal absolute magnitude. This systematically rewards under-forecasting models.</li>
+<li><strong>Not comparable across series.</strong> MAPE <span class="math inline">= 10\%</span> on a series with mean 10 is a very different error than MAPE <span class="math inline">= 10\%</span> on a series with mean <span class="math inline">10^6</span>.</li>
 </ol>
-<p>If your SARIMA / Prophet / N-BEATS doesn’t beat all four on MAE or MASE, something is wrong — probably the training data isn’t representative, or you’re overfitting.</p>
+<p><strong>sMAPE</strong> (symmetric MAPE) tries to fix the asymmetry but introduces new quirks — it’s bounded in <span class="math inline">[0, 200\%]</span> but still undefined at <span class="math inline">y = \hat y = 0</span>, and the “symmetry” is only approximate.</p>
+<p><strong>MASE</strong> (Hyndman &amp; Koehler 2006 <em>IJF</em> 22(4):679–688) solves most of these: <span class="math display">
+\mathrm{MASE} = \frac{\tfrac{1}{h} \sum_{t=T+1}^{T+h} \lvert y_t - \hat y_t \rvert}{\tfrac{1}{T-s} \sum_{t=s+1}^{T} \lvert y_t - y_{t-s} \rvert},
+</span> where <span class="math inline">s</span> is the seasonal period (<span class="math inline">s = 1</span> for non-seasonal, <span class="math inline">s = 12</span> for monthly, etc.). The denominator is the in-sample MAE of the seasonal-naive forecast — a scale-free unit of “what the stupidest reasonable baseline gets.”</p>
+<ul>
+<li><strong>MASE <span class="math inline">&lt; 1</span></strong>: your forecast beats seasonal-naive in-sample scaling.</li>
+<li><strong>MASE <span class="math inline">&gt; 1</span></strong>: you’re worse than doing nothing.</li>
+<li>No division-by-zero problem (unless the series is literally constant, in which case there’s nothing to forecast).</li>
+<li>Portable across series with different scales — meaningfully averageable in cross-series panels.</li>
+</ul>
+<p>Use MASE as the default cross-series metric. Report MAE or RMSE alongside for interpretability on a single series. Report MAPE only when stakeholders demand it, and only when the series is strictly bounded away from zero.</p>
 </section>
-<section id="the-honest-checklist" class="level2">
-<h2 class="anchored" data-anchor-id="the-honest-checklist">The honest checklist</h2>
+<section id="probabilistic-forecasts-pinball-loss-and-coverage" class="level2">
+<h2 class="anchored" data-anchor-id="probabilistic-forecasts-pinball-loss-and-coverage">Probabilistic forecasts: pinball loss and coverage</h2>
+<p>Point forecasts are the median (or mean) of the forecast distribution; they tell you nothing about uncertainty. For risk management, capacity planning, and any honest reporting, you need <strong>probabilistic</strong> forecasts — quantiles or full predictive distributions.</p>
+<p><strong>Pinball loss</strong> (quantile loss) is the proper scoring rule for a single quantile <span class="math inline">\tau</span>: <span class="math display">
+\rho_\tau(y, \hat q) = \begin{cases} \tau (y - \hat q) &amp; \text{if } y \ge \hat q, \\ (1 - \tau)(\hat q - y) &amp; \text{if } y &lt; \hat q. \end{cases}
+</span></p>
+<p>Minimised in expectation by $q = $ the <span class="math inline">\tau</span>-quantile of <span class="math inline">y</span>’s distribution. Report pinball loss at a grid of quantiles (e.g., <span class="math inline">0.1, 0.25, 0.5, 0.75, 0.9</span>) and sum over them for a one-number summary — this is the <strong>CRPS</strong> (continuous ranked probability score) in discrete form.</p>
+<p><strong>Prediction-interval coverage.</strong> For a nominal <span class="math inline">(1-\alpha)</span> interval <span class="math inline">[\hat q_{\alpha/2}, \hat q_{1-\alpha/2}]</span>, the empirical coverage across backtest folds should be close to <span class="math inline">1-\alpha</span>: <span class="math display">
+\widehat{\text{coverage}} = \frac{1}{K} \sum_{k=1}^{K} \mathbf{1}\!\big[\hat q_{\alpha/2}^{(k)} \le y^{(k)} \le \hat q_{1-\alpha/2}^{(k)}\big].
+</span></p>
+<p>A well-calibrated 95% interval has empirical coverage in roughly <span class="math inline">[0.93, 0.97]</span>. <strong>Under-coverage</strong> (empirical <span class="math inline">&lt;</span> nominal) means your intervals are too narrow — overconfident forecasts. <strong>Over-coverage</strong> means intervals are too wide — forecasts are honest but uninformative.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>inside <span class="op">=</span> ((y_test <span class="op">&gt;=</span> lower) <span class="op">&amp;</span> (y_test <span class="op">&lt;=</span> upper)).astype(<span class="bu">float</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>coverage <span class="op">=</span> inside.mean()</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>width <span class="op">=</span> (upper <span class="op">-</span> lower).mean()</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"95% interval: empirical coverage = </span><span class="sc">{</span>coverage<span class="sc">:.1%}</span><span class="ss">, mean width = </span><span class="sc">{</span>width<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Report <em>both</em> coverage and width. Coverage alone doesn’t distinguish “well-calibrated” from “trivially wide.” The honest comparison is the pair.</p>
+<p>Most published forecasting papers report point accuracy only. Yours should report pinball loss (or CRPS) and coverage-width pairs at your target nominal level. This is the single most underweighted part of the forecasting literature.</p>
+</section>
+<section id="backtesting-pitfalls" class="level2">
+<h2 class="anchored" data-anchor-id="backtesting-pitfalls">Backtesting pitfalls</h2>
+<p><strong>Look-ahead bias.</strong> Any feature in your model that uses future information leaks performance. Classic cases:</p>
+<ul>
+<li>Using the full-sample mean / std for normalisation (should be computed from training data only, recomputed per fold).</li>
+<li>Using <em>actual</em> future values of exogenous covariates when the model will only have <em>forecasted</em> values in production. If your model uses next week’s weather, make sure you compare against a system that also forecasts next week’s weather.</li>
+<li>Hyperparameter tuning across folds that peeks at the test-set results.</li>
+</ul>
+<p>The fix: every transform is fit on training data only, every feature is causal (uses only data available at prediction time), every tuning decision uses an inner validation fold, not the backtest fold.</p>
+<p><strong>Survivorship bias</strong> (finance especially). If your universe of series is “all stocks in the S&amp;P 500 today,” you’ve excluded every stock that got delisted — exactly the bad outcomes a real backtest would include. Always build the universe <em>as of each backtest date</em>, including instruments that later disappeared.</p>
+<p><strong>Multiple-comparisons inflation.</strong> Evaluate 50 hyperparameter configurations on the same backtest, pick the best, report its score. Even if all 50 were pure noise, the max of 50 noise scores is biased up. The fix: nested cross-validation (inner tuning fold + outer test fold) or a strict train/validation/test split in time.</p>
+<p><strong>Backtest-to-production performance gap.</strong> Even a clean backtest systematically over-estimates live performance because:</p>
+<ul>
+<li>Transaction costs, market impact, and execution slippage aren’t in the backtest.</li>
+<li>The backtest sees clean, revised, final data; production sees messy real-time data.</li>
+<li>The backtest’s “universe” is more stable than production’s (new series arrive, old ones churn).</li>
+<li>Behavioural response to the forecast changes the environment (a demand forecaster that drives pricing decisions shifts demand).</li>
+</ul>
+<p>A production forecaster typically delivers 30–70% of its backtest improvement over baseline in live operation. Discount accordingly in business cases.</p>
+</section>
+<section id="forecast-comparison-dieboldmariano-and-giacominiwhite" class="level2">
+<h2 class="anchored" data-anchor-id="forecast-comparison-dieboldmariano-and-giacominiwhite">Forecast comparison: Diebold–Mariano and Giacomini–White</h2>
+<p>Suppose model A has MAE 2.1 and model B has MAE 2.0 on the same backtest. Is B actually better, or is the 0.1 difference within noise?</p>
+<p><strong>Diebold–Mariano (1995)</strong> <em>Journal of Business and Economic Statistics</em> 13(3):253–263. Let <span class="math inline">d_t = L(e_t^A) - L(e_t^B)</span> be the per-period loss difference. Under the null that the two forecasts are equally accurate, <span class="math inline">\mathbb{E}[d_t] = 0</span>. The DM test statistic is <span class="math display">
+\text{DM} = \frac{\bar d}{\sqrt{\widehat{\mathrm{Var}}(\bar d)}}, \qquad \bar d = \frac{1}{h} \sum_{t=1}^h d_t,
+</span> where <span class="math inline">\widehat{\mathrm{Var}}(\bar d)</span> uses a HAC (Newey–West) estimator to account for autocorrelation in the loss differential. Approximately <span class="math inline">\mathcal{N}(0, 1)</span> under the null.</p>
+<p>Caveat: DM assumes the forecasts are produced by <em>fixed</em> models — not models re-estimated each period on expanding windows (which is what backtests actually do). For that setting:</p>
+<p><strong>Giacomini–White (2006)</strong> <em>Econometrica</em> 74(6):1545–1578. Extends DM to the realistic setting where both models are re-estimated at each origin on expanding/rolling windows. The test statistic has the same form but the null hypothesis is “conditional predictive ability” — accounting for the estimation uncertainty.</p>
+<p>Use Giacomini–White for any backtest with re-estimation. The <code>arch</code> Python package implements both tests (<code>arch.compare.dm_test</code>); R’s <code>forecast::dm.test</code> does DM but not GW — you typically have to implement GW yourself.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> norm</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> diebold_mariano(e1: np.ndarray, e2: np.ndarray, h: <span class="bu">int</span> <span class="op">=</span> <span class="dv">1</span>, loss<span class="op">=</span><span class="st">"mse"</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""DM test with Newey-West HAC variance; e1, e2 are per-period errors."""</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> loss <span class="op">==</span> <span class="st">"mse"</span>:</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        d <span class="op">=</span> e1<span class="op">**</span><span class="dv">2</span> <span class="op">-</span> e2<span class="op">**</span><span class="dv">2</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> loss <span class="op">==</span> <span class="st">"mae"</span>:</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        d <span class="op">=</span> np.<span class="bu">abs</span>(e1) <span class="op">-</span> np.<span class="bu">abs</span>(e2)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(loss)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    T <span class="op">=</span> <span class="bu">len</span>(d)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    gamma0 <span class="op">=</span> np.var(d, ddof<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    gammas <span class="op">=</span> [np.cov(d[k:], d[:<span class="op">-</span>k], ddof<span class="op">=</span><span class="dv">0</span>)[<span class="dv">0</span>, <span class="dv">1</span>] <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, h)]</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    long_run_var <span class="op">=</span> gamma0 <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> <span class="bu">sum</span>(gammas)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    dm_stat <span class="op">=</span> d.mean() <span class="op">/</span> np.sqrt(long_run_var <span class="op">/</span> T)</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> norm.cdf(<span class="bu">abs</span>(dm_stat)))</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"dm"</span>: dm_stat, <span class="st">"p_value"</span>: p, <span class="st">"mean_diff"</span>: d.mean()}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="the-honest-evaluation-checklist" class="level2">
+<h2 class="anchored" data-anchor-id="the-honest-evaluation-checklist">The honest evaluation checklist</h2>
+<p>Before publishing or shipping a forecasting result:</p>
 <ol type="1">
-<li>Time-ordered split (expanding or sliding window).</li>
-<li>Multiple backtest folds (not a single train/test).</li>
-<li>Report MAE + MASE (and relative to a naive baseline).</li>
-<li>Report prediction-interval empirical coverage.</li>
-<li>Report runtime — some neural models don’t justify their complexity in production.</li>
-<li>Show a residuals plot — if they aren’t white noise, model is misspecified.</li>
+<li><strong>Time-ordered splits only.</strong> No random shuffling, anywhere in the pipeline.</li>
+<li><strong>Multiple backtest folds</strong> (expanding or sliding window, <span class="math inline">K \ge 5</span>). Not a single train/test split.</li>
+<li><strong>Compare against the naive baselines</strong> that matter for your problem — at minimum, naive-last-value and seasonal-naive. If your fancy model doesn’t beat them, you have a bug or a bad problem framing.</li>
+<li><strong>Report MAE and MASE</strong> (and relative to a named baseline). Add RMSE if outliers matter. Avoid MAPE unless the audience demands it and the series is bounded away from zero.</li>
+<li><strong>Report pinball loss / CRPS and prediction-interval coverage-width pairs</strong> for probabilistic forecasts. Coverage alone is insufficient.</li>
+<li><strong>Formal comparison test</strong> (DM or GW) when claiming one model beats another. A 0.5% MASE reduction without a test is a rounding error, not a result.</li>
+<li><strong>Residual diagnostics.</strong> If residuals show autocorrelation (Ljung–Box test), heteroskedasticity (visible fan in residual-vs-fitted plot), or structural breaks, your model is mis-specified — regardless of what the point metric says.</li>
+<li><strong>Runtime and compute cost.</strong> Report wall-clock training and inference time. A 2% MASE improvement that costs 10× the training time rarely pays for itself.</li>
+<li><strong>Honest discussion of look-ahead and survivorship bias</strong> sources, with the steps taken to avoid each.</li>
 </ol>
+<p>Most published forecasting results don’t do 5–9. The ones that do are the ones worth trusting.</p>
 </section>
-<section id="return" class="level2">
-<h2 class="anchored" data-anchor-id="return">Return</h2>
-<p>To <a href="../index.html">course home</a> · or try <a href="../labs/01-arima-forecast.html">Lab 1 · ARIMA forecast end-to-end</a></p>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
+<ul>
+<li><strong>Metrics disagree.</strong> A model that minimises MAE will usually not minimise RMSE; one that minimises pinball loss at <span class="math inline">\tau = 0.5</span> will not minimise pinball loss at <span class="math inline">\tau = 0.9</span>. Pick the metric that matches the business loss function you actually care about — don’t let the metric be the loss by accident.</li>
+<li><strong>Backtests measure past, not future.</strong> A model that beats baselines on 2019–2023 data is not guaranteed to beat them on 2024–2026 data. Regime changes break models; the most robust defense is simple models with few parameters, not more sophisticated ones.</li>
+<li><strong>M4/M5 competition metrics have their own pathologies.</strong> M4 uses an OWA (overall weighted average) of sMAPE and MASE normalised against two baselines. It’s a specific scoring choice; different weightings would produce different winners. Be aware of the construction of any aggregate metric before interpreting it.</li>
+<li><strong>Prediction-interval calibration is hard.</strong> Even with a well-specified model, the asymptotic normal intervals often undercover — especially at tail quantiles and short samples. Prefer bootstrap or conformal methods for production intervals; pure parametric intervals are a last resort.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Hyndman, Rob J. &amp; George Athanasopoulos.</strong> <em>Forecasting: Principles and Practice</em> (3rd ed.). OTexts, 2021. Free at <a href="https://otexts.com/fpp3/" class="uri">https://otexts.com/fpp3/</a>. Chapters 5 (toolbox) and 11 (advanced forecasting) are the standard reference for everything in this lecture.</li>
+<li><strong>Hyndman, Rob J. &amp; Anne B. Koehler.</strong> “Another look at measures of forecast accuracy.” <em>IJF</em> 22(4):679–688, 2006. The paper that introduced MASE with the full argument.</li>
+<li><strong>Diebold, Francis X. &amp; Roberto S. Mariano.</strong> “Comparing predictive accuracy.” <em>Journal of Business and Economic Statistics</em> 13(3):253–263, 1995.</li>
+<li><strong>Giacomini, Raffaella &amp; Halbert White.</strong> “Tests of conditional predictive ability.” <em>Econometrica</em> 74(6):1545–1578, 2006.</li>
+<li><strong>Gneiting, Tilmann &amp; Adrian E. Raftery.</strong> “Strictly proper scoring rules, prediction, and estimation.” <em>Journal of the American Statistical Association</em> 102(477):359–378, 2007. The reference on CRPS, log score, Brier score, and proper scoring in general.</li>
+<li><strong>Makridakis, S., Spiliotis, E. &amp; Assimakopoulos, V.</strong> “The M4 competition.” <em>IJF</em> 36(1):54–74, 2020.</li>
+<li><strong>Makridakis, S., Spiliotis, E. &amp; Assimakopoulos, V.</strong> “The M5 accuracy competition.” <em>IJF</em> 38(4):1325–1336, 2022.</li>
+<li><strong>Taleb, Nassim Nicholas.</strong> “A short note on P/E ratios.” Working paper. On why rare-event metrics computed on backtests over-estimate out-of-sample performance.</li>
+<li><strong><code>statsforecast.cross_validation</code></strong> docs: <a href="https://nixtlaverse.nixtla.io/statsforecast/docs/getting-started/cross_validation.html" class="uri">https://nixtlaverse.nixtla.io/statsforecast/docs/getting-started/cross_validation.html</a>.</li>
+</ul>
+</section>
+<section id="next" class="level2">
+<h2 class="anchored" data-anchor-id="next">Next</h2>
+<p>Return to the <a href="../index.html">course home</a> · or try <a href="../labs/01-arima-forecast.html">Lab 1 · ARIMA forecast end-to-end</a>.</p>
 
 
 <!-- -->
@@ -1289,97 +1397,228 @@ window.Quarto = {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "5 · Forecast evaluation"</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Backtesting, metrics, interval calibration — what tutorials routinely skip"</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="fu">### Status</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>Draft outline — expanding with reliability-diagram example.</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## The one rule</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>**Never shuffle a time series.** Random splits leak the future into the past. Every validation strategy for time series preserves temporal order.</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="fu">## Backtesting with rolling origin</span></span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>Three valid validation schemes:</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="fu">### Fixed holdout</span></span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>Simple train / test split by time. The test set is the final slice of the series. Fine for a first-pass evaluation, but you get one test set, one number.</span>
-<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="fu">### Expanding-window (growing train set)</span></span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Train on $y_{1:T_0}$, forecast $h$ steps ahead, measure.</span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Extend: train on $y_{1:T_0 + 1}$, forecast $h$ steps, measure.</span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Repeat to the end of the series.</span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>Averages $T - T_0 - h + 1$ forecast errors — far more statistically informative than a single split.</span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> TimeSeriesSplit</span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>tscv <span class="op">=</span> TimeSeriesSplit(n_splits<span class="op">=</span><span class="dv">5</span>, test_size<span class="op">=</span><span class="dv">12</span>)</span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> train_idx, test_idx <span class="kw">in</span> tscv.split(y):</span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>    ...</span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="fu">### Sliding-window (fixed-size train set)</span></span>
-<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>Same as expanding, but drop the oldest observations each step. Use when old data is no longer representative (regime changes, concept drift).</span>
-<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a><span class="fu">## Metrics that actually measure what you care about</span></span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Metric <span class="pp">|</span> Formula <span class="pp">|</span> When <span class="pp">|</span></span>
-<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **MAE** <span class="pp">|</span> $\frac{1}{h}\sum <span class="pp">|</span>y_t - \hat{y}_t<span class="pp">|</span>$ <span class="pp">|</span> Robust, intuitive, scale-dependent <span class="pp">|</span></span>
-<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **RMSE** <span class="pp">|</span> $\sqrt{\frac{1}{h}\sum (y_t - \hat{y}_t)^2}$ <span class="pp">|</span> Penalises big errors, scale-dependent <span class="pp">|</span></span>
-<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **MAPE** <span class="pp">|</span> $\frac{100}{h}\sum \frac{<span class="pp">|</span>y_t - \hat{y}_t<span class="pp">|</span>}{<span class="pp">|</span>y_t<span class="pp">|</span>}$ <span class="pp">|</span> Scale-free, but breaks on $y_t = 0$ <span class="pp">|</span></span>
-<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **SMAPE** <span class="pp">|</span> $\frac{100}{h}\sum \frac{<span class="pp">|</span>y_t - \hat{y}_t<span class="pp">|</span>}{(<span class="pp">|</span>y_t<span class="pp">|</span> + <span class="pp">|</span>\hat{y}_t<span class="pp">|</span>)/2}$ <span class="pp">|</span> Bounded, handles zeros <span class="pp">|</span></span>
-<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **MASE** <span class="pp">|</span> MAE scaled by in-sample naive-forecast MAE <span class="pp">|</span> Scale-free, no divide-by-zero, portable across series <span class="pp">|</span></span>
-<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>**MASE** (Mean Absolute Scaled Error, Hyndman 2006) is the recommended default for cross-series comparison. Interpretation: MASE &lt; 1 means your forecast beats a naive baseline; MASE &gt; 1 means you're worse than doing nothing.</span>
-<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="fu">## Interval calibration (the under-reported metric)</span></span>
-<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>Point forecasts are half the story. **Prediction intervals** matter equally — for risk management, capacity planning, honest reporting.</span>
-<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>A 95% prediction interval should contain the actual observed value **95% of the time** (over many backtest folds). Measure this: compute the empirical coverage rate; compare to the nominal level.</span>
-<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>inside <span class="op">=</span> ((y_test <span class="op">&gt;=</span> lower) <span class="op">&amp;</span> (y_test <span class="op">&lt;=</span> upper)).mean()</span>
-<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Nominal: 95%, empirical: </span><span class="sc">{</span>inside<span class="sc">:.1%}</span><span class="ss">"</span>)</span>
-<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>A well-calibrated 95% interval has empirical coverage 94–96%. Under-coverage means over-confident intervals (too narrow). Over-coverage means under-confident (too wide; forecasts are "useless but honest").</span>
-<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>Most published forecasts don't report this. Yours should.</span>
-<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a><span class="fu">## The naive baselines you must beat</span></span>
-<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>Before claiming victory with any model:</span>
-<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Naive**: $\hat{y}_{t+h} = y_t$.</span>
-<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Seasonal naive**: $\hat{y}_{t+h} = y_{t+h-s}$ for seasonal period $s$.</span>
-<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Mean forecast**: $\hat{y}_{t+h} = \bar{y}$.</span>
-<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Drift forecast**: naive plus a linear extrapolation.</span>
-<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>If your SARIMA / Prophet / N-BEATS doesn't beat all four on MAE or MASE, something is wrong — probably the training data isn't representative, or you're overfitting.</span>
-<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a><span class="fu">## The honest checklist</span></span>
-<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Time-ordered split (expanding or sliding window).</span>
-<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Multiple backtest folds (not a single train/test).</span>
-<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Report MAE + MASE (and relative to a naive baseline).</span>
-<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Report prediction-interval empirical coverage.</span>
-<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Report runtime — some neural models don't justify their complexity in production.</span>
-<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>Show a residuals plot — if they aren't white noise, model is misspecified.</span>
-<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a><span class="fu">## Return</span></span>
-<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a>To <span class="co">[</span><span class="ot">course home</span><span class="co">](../index.qmd)</span> · or try <span class="co">[</span><span class="ot">Lab 1 · ARIMA forecast end-to-end</span><span class="co">](../labs/01-arima-forecast.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "5 · Forecast evaluation"</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Walk-forward validation, MASE, pinball loss, interval coverage, and the backtesting pitfalls that invalidate most reported results"</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "How to evaluate a forecast honestly — walk-forward backtesting, scale-free metrics (MASE, sMAPE), quantile loss, prediction-interval coverage, and the Diebold–Mariano / Giacomini–White tests for comparing forecasters."</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Explain why random $k$-fold cross-validation is invalid for time series, and set up walk-forward (rolling-origin) validation correctly.</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Choose between MAE, RMSE, MAPE, sMAPE, and MASE — knowing the failure mode of each — and justify MASE as the scale-free default.</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Evaluate probabilistic forecasts with pinball loss and prediction-interval coverage, not just point error.</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Recognise look-ahead bias, survivorship bias, and multiple-comparisons inflation in backtests, and name the Diebold–Mariano and Giacomini–White tests for formal forecast comparison.</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="fu">## The one rule</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>**Never shuffle a time series.** Random $k$-fold cross-validation picks training points from both before and after the validation points. Your model then sees the future when learning to predict the past. Every metric computed on such a split is inflated, often by orders of magnitude.</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>The fix: every validation strategy for time series preserves the temporal order. Training data always precedes validation data on the timeline.</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="fu">## Walk-forward (rolling-origin) validation</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>Three valid schemes. All of them cut the series at a sequence of origins $T_0 &lt; T_1 &lt; \cdots &lt; T_K$ and evaluate forecasts made *at* each origin against actuals *after* it.</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>**Fixed-holdout split.** Train on $y_{1:T_0}$, forecast on $y_{T_0+1:T}$, score. One split, one number. Fine for a sanity check; statistically unreliable for choosing between models.</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>**Expanding-window (growing training set).** The canonical backtest:</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>\text{for } k = 0, 1, \ldots, K: \quad \text{train on } y_{1:T_k}, \; \text{forecast } y_{T_k+1:T_k+h}, \; \text{score.}</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>Averages errors over $K+1$ origins — much more statistically informative than a single split. Training set grows each step, which matches the production setup where you retrain periodically with all accumulated data.</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>**Sliding-window (fixed-size training set).** Same cadence, but drop the oldest observations each step so the training window has fixed length. Use when old data is no longer representative of the present — regime changes, concept drift, pandemics, business pivots.</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>A worked example in <span class="in">`sklearn`</span> and <span class="in">`statsforecast`</span>:</span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> TimeSeriesSplit</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsforecast <span class="im">import</span> StatsForecast</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsforecast.models <span class="im">import</span> AutoARIMA, SeasonalNaive</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a><span class="co"># sklearn-style: expanding window on a single series</span></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> pd.Series(...)  <span class="co"># your series, time-indexed</span></span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>tscv <span class="op">=</span> TimeSeriesSplit(n_splits<span class="op">=</span><span class="dv">10</span>, test_size<span class="op">=</span><span class="dv">24</span>)</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>errors <span class="op">=</span> []</span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> train_idx, test_idx <span class="kw">in</span> tscv.split(y):</span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>    y_train, y_test <span class="op">=</span> y.iloc[train_idx], y.iloc[test_idx]</span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>    <span class="co"># fit your model on y_train, forecast test_size steps</span></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>    y_hat <span class="op">=</span> your_model_fit_and_predict(y_train, h<span class="op">=</span><span class="bu">len</span>(test_idx))</span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>    errors.append(np.<span class="bu">abs</span>(y_test.values <span class="op">-</span> y_hat).mean())</span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Mean MAE across </span><span class="sc">{</span><span class="bu">len</span>(errors)<span class="sc">}</span><span class="ss"> folds: </span><span class="sc">{</span>np<span class="sc">.</span>mean(errors)<span class="sc">:.3f}</span><span class="ss"> ± </span><span class="sc">{</span>np<span class="sc">.</span>std(errors)<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a><span class="co"># statsforecast: built-in cross_validation across many series in parallel</span></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> pd.DataFrame({<span class="st">"unique_id"</span>: ..., <span class="st">"ds"</span>: ..., <span class="st">"y"</span>: ...})</span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>sf <span class="op">=</span> StatsForecast(models<span class="op">=</span>[AutoARIMA(season_length<span class="op">=</span><span class="dv">12</span>), SeasonalNaive(season_length<span class="op">=</span><span class="dv">12</span>)],</span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>                   freq<span class="op">=</span><span class="st">"M"</span>, n_jobs<span class="op">=-</span><span class="dv">1</span>)</span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>cv_df <span class="op">=</span> sf.cross_validation(df<span class="op">=</span>df, h<span class="op">=</span><span class="dv">12</span>, step_size<span class="op">=</span><span class="dv">12</span>, n_windows<span class="op">=</span><span class="dv">5</span>)</span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a><span class="in">`statsforecast.cross_validation`</span> is the production tool — it parallelises across series, uses expanding windows by default, and returns a tidy DataFrame of (cutoff, horizon, model, forecast, actual) that you can score with any metric.</span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a><span class="fu">## Point-forecast metrics, and when each one lies</span></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Metric <span class="pp">|</span> Formula <span class="pp">|</span> Scale <span class="pp">|</span> Fails on <span class="pp">|</span></span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **MAE** <span class="pp">|</span> $\tfrac{1}{h} \sum_t \lvert y_t - \hat y_t \rvert$ <span class="pp">|</span> series units <span class="pp">|</span> cross-series comparison <span class="pp">|</span></span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **RMSE** <span class="pp">|</span> $\sqrt{\tfrac{1}{h} \sum_t (y_t - \hat y_t)^2}$ <span class="pp">|</span> series units <span class="pp">|</span> outlier-heavy series (over-penalises big errors) <span class="pp">|</span></span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **MAPE** <span class="pp">|</span> $\tfrac{100}{h} \sum_t \lvert (y_t - \hat y_t) / y_t \rvert$ <span class="pp">|</span> percent <span class="pp">|</span> $y_t \to 0$ (explodes); asymmetric under/over-forecast <span class="pp">|</span></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **sMAPE** <span class="pp">|</span> $\tfrac{100}{h} \sum_t \lvert y_t - \hat y_t \rvert / \big(\tfrac{\lvert y_t \rvert + \lvert \hat y_t \rvert}{2}\big)$ <span class="pp">|</span> percent <span class="pp">|</span> still asymmetric; undefined when $y_t = \hat y_t = 0$ <span class="pp">|</span></span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **MASE** <span class="pp">|</span> $\tfrac{1}{h} \sum_t \lvert y_t - \hat y_t \rvert \;/\; \tfrac{1}{T-s} \sum_{t=s+1}^T \lvert y_t - y_{t-s} \rvert$ <span class="pp">|</span> unitless <span class="pp">|</span> — (robust default) <span class="pp">|</span></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>**MAPE is a trap** despite its popularity. Three independent failures:</span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Division by zero** when the target is zero or near-zero — common in intermittent demand, retail SKUs, financial returns.</span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Asymmetric penalty.** A forecast of $0.5 y$ when the truth is $y$ gives MAPE $= 50\%$. A forecast of $2y$ when the truth is $y$ gives MAPE $= 100\%$. Over-forecasts are penalised more than under-forecasts of equal absolute magnitude. This systematically rewards under-forecasting models.</span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Not comparable across series.** MAPE $= 10\%$ on a series with mean 10 is a very different error than MAPE $= 10\%$ on a series with mean $10^6$.</span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>**sMAPE** (symmetric MAPE) tries to fix the asymmetry but introduces new quirks — it's bounded in $<span class="co">[</span><span class="ot">0, 200\%</span><span class="co">]</span>$ but still undefined at $y = \hat y = 0$, and the "symmetry" is only approximate.</span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>**MASE** (Hyndman &amp; Koehler 2006 *IJF* 22(4):679–688) solves most of these:</span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>\mathrm{MASE} = \frac{\tfrac{1}{h} \sum_{t=T+1}^{T+h} \lvert y_t - \hat y_t \rvert}{\tfrac{1}{T-s} \sum_{t=s+1}^{T} \lvert y_t - y_{t-s} \rvert},</span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a>where $s$ is the seasonal period ($s = 1$ for non-seasonal, $s = 12$ for monthly, etc.). The denominator is the in-sample MAE of the seasonal-naive forecast — a scale-free unit of "what the stupidest reasonable baseline gets."</span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**MASE $&lt; 1$**: your forecast beats seasonal-naive in-sample scaling.</span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**MASE $&gt; 1$**: you're worse than doing nothing.</span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>No division-by-zero problem (unless the series is literally constant, in which case there's nothing to forecast).</span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Portable across series with different scales — meaningfully averageable in cross-series panels.</span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>Use MASE as the default cross-series metric. Report MAE or RMSE alongside for interpretability on a single series. Report MAPE only when stakeholders demand it, and only when the series is strictly bounded away from zero.</span>
+<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a><span class="fu">## Probabilistic forecasts: pinball loss and coverage</span></span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>Point forecasts are the median (or mean) of the forecast distribution; they tell you nothing about uncertainty. For risk management, capacity planning, and any honest reporting, you need **probabilistic** forecasts — quantiles or full predictive distributions.</span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>**Pinball loss** (quantile loss) is the proper scoring rule for a single quantile $\tau$:</span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a>\rho_\tau(y, \hat q) = \begin{cases} \tau (y - \hat q) &amp; \text{if } y \ge \hat q, <span class="sc">\\</span> (1 - \tau)(\hat q - y) &amp; \text{if } y &lt; \hat q. \end{cases}</span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>Minimised in expectation by $\hat q = $ the $\tau$-quantile of $y$'s distribution. Report pinball loss at a grid of quantiles (e.g., $0.1, 0.25, 0.5, 0.75, 0.9$) and sum over them for a one-number summary — this is the **CRPS** (continuous ranked probability score) in discrete form.</span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>**Prediction-interval coverage.** For a nominal $(1-\alpha)$ interval $<span class="co">[</span><span class="ot">\hat q_{\alpha/2}, \hat q_{1-\alpha/2}</span><span class="co">]</span>$, the empirical coverage across backtest folds should be close to $1-\alpha$:</span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a>\widehat{\text{coverage}} = \frac{1}{K} \sum_{k=1}^{K} \mathbf{1}<span class="sc">\!</span>\big<span class="co">[</span><span class="ot">\hat q_{\alpha/2}^{(k)} \le y^{(k)} \le \hat q_{1-\alpha/2}^{(k)}\big</span><span class="co">]</span>.</span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>A well-calibrated 95% interval has empirical coverage in roughly $<span class="co">[</span><span class="ot">0.93, 0.97</span><span class="co">]</span>$. **Under-coverage** (empirical $&lt;$ nominal) means your intervals are too narrow — overconfident forecasts. **Over-coverage** means intervals are too wide — forecasts are honest but uninformative.</span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>inside <span class="op">=</span> ((y_test <span class="op">&gt;=</span> lower) <span class="op">&amp;</span> (y_test <span class="op">&lt;=</span> upper)).astype(<span class="bu">float</span>)</span>
+<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a>coverage <span class="op">=</span> inside.mean()</span>
+<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a>width <span class="op">=</span> (upper <span class="op">-</span> lower).mean()</span>
+<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"95% interval: empirical coverage = </span><span class="sc">{</span>coverage<span class="sc">:.1%}</span><span class="ss">, mean width = </span><span class="sc">{</span>width<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb4-119"><a href="#cb4-119" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a>Report *both* coverage and width. Coverage alone doesn't distinguish "well-calibrated" from "trivially wide." The honest comparison is the pair.</span>
+<span id="cb4-122"><a href="#cb4-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a>Most published forecasting papers report point accuracy only. Yours should report pinball loss (or CRPS) and coverage-width pairs at your target nominal level. This is the single most underweighted part of the forecasting literature.</span>
+<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-125"><a href="#cb4-125" aria-hidden="true" tabindex="-1"></a><span class="fu">## Backtesting pitfalls</span></span>
+<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a>**Look-ahead bias.** Any feature in your model that uses future information leaks performance. Classic cases:</span>
+<span id="cb4-128"><a href="#cb4-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Using the full-sample mean / std for normalisation (should be computed from training data only, recomputed per fold).</span>
+<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Using *actual* future values of exogenous covariates when the model will only have *forecasted* values in production. If your model uses next week's weather, make sure you compare against a system that also forecasts next week's weather.</span>
+<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Hyperparameter tuning across folds that peeks at the test-set results.</span>
+<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a>The fix: every transform is fit on training data only, every feature is causal (uses only data available at prediction time), every tuning decision uses an inner validation fold, not the backtest fold.</span>
+<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-135"><a href="#cb4-135" aria-hidden="true" tabindex="-1"></a>**Survivorship bias** (finance especially). If your universe of series is "all stocks in the S&amp;P 500 today," you've excluded every stock that got delisted — exactly the bad outcomes a real backtest would include. Always build the universe *as of each backtest date*, including instruments that later disappeared.</span>
+<span id="cb4-136"><a href="#cb4-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-137"><a href="#cb4-137" aria-hidden="true" tabindex="-1"></a>**Multiple-comparisons inflation.** Evaluate 50 hyperparameter configurations on the same backtest, pick the best, report its score. Even if all 50 were pure noise, the max of 50 noise scores is biased up. The fix: nested cross-validation (inner tuning fold + outer test fold) or a strict train/validation/test split in time.</span>
+<span id="cb4-138"><a href="#cb4-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-139"><a href="#cb4-139" aria-hidden="true" tabindex="-1"></a>**Backtest-to-production performance gap.** Even a clean backtest systematically over-estimates live performance because:</span>
+<span id="cb4-140"><a href="#cb4-140" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-141"><a href="#cb4-141" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Transaction costs, market impact, and execution slippage aren't in the backtest.</span>
+<span id="cb4-142"><a href="#cb4-142" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The backtest sees clean, revised, final data; production sees messy real-time data.</span>
+<span id="cb4-143"><a href="#cb4-143" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The backtest's "universe" is more stable than production's (new series arrive, old ones churn).</span>
+<span id="cb4-144"><a href="#cb4-144" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Behavioural response to the forecast changes the environment (a demand forecaster that drives pricing decisions shifts demand).</span>
+<span id="cb4-145"><a href="#cb4-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-146"><a href="#cb4-146" aria-hidden="true" tabindex="-1"></a>A production forecaster typically delivers 30–70% of its backtest improvement over baseline in live operation. Discount accordingly in business cases.</span>
+<span id="cb4-147"><a href="#cb4-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-148"><a href="#cb4-148" aria-hidden="true" tabindex="-1"></a><span class="fu">## Forecast comparison: Diebold–Mariano and Giacomini–White</span></span>
+<span id="cb4-149"><a href="#cb4-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-150"><a href="#cb4-150" aria-hidden="true" tabindex="-1"></a>Suppose model A has MAE 2.1 and model B has MAE 2.0 on the same backtest. Is B actually better, or is the 0.1 difference within noise?</span>
+<span id="cb4-151"><a href="#cb4-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-152"><a href="#cb4-152" aria-hidden="true" tabindex="-1"></a>**Diebold–Mariano (1995)** *Journal of Business and Economic Statistics* 13(3):253–263. Let $d_t = L(e_t^A) - L(e_t^B)$ be the per-period loss difference. Under the null that the two forecasts are equally accurate, $\mathbb{E}<span class="co">[</span><span class="ot">d_t</span><span class="co">]</span> = 0$. The DM test statistic is</span>
+<span id="cb4-153"><a href="#cb4-153" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-154"><a href="#cb4-154" aria-hidden="true" tabindex="-1"></a>\text{DM} = \frac{\bar d}{\sqrt{\widehat{\mathrm{Var}}(\bar d)}}, \qquad \bar d = \frac{1}{h} \sum_{t=1}^h d_t,</span>
+<span id="cb4-155"><a href="#cb4-155" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-156"><a href="#cb4-156" aria-hidden="true" tabindex="-1"></a>where $\widehat{\mathrm{Var}}(\bar d)$ uses a HAC (Newey–West) estimator to account for autocorrelation in the loss differential. Approximately $\mathcal{N}(0, 1)$ under the null.</span>
+<span id="cb4-157"><a href="#cb4-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-158"><a href="#cb4-158" aria-hidden="true" tabindex="-1"></a>Caveat: DM assumes the forecasts are produced by *fixed* models — not models re-estimated each period on expanding windows (which is what backtests actually do). For that setting:</span>
+<span id="cb4-159"><a href="#cb4-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-160"><a href="#cb4-160" aria-hidden="true" tabindex="-1"></a>**Giacomini–White (2006)** *Econometrica* 74(6):1545–1578. Extends DM to the realistic setting where both models are re-estimated at each origin on expanding/rolling windows. The test statistic has the same form but the null hypothesis is "conditional predictive ability" — accounting for the estimation uncertainty.</span>
+<span id="cb4-161"><a href="#cb4-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-162"><a href="#cb4-162" aria-hidden="true" tabindex="-1"></a>Use Giacomini–White for any backtest with re-estimation. The <span class="in">`arch`</span> Python package implements both tests (<span class="in">`arch.compare.dm_test`</span>); R's <span class="in">`forecast::dm.test`</span> does DM but not GW — you typically have to implement GW yourself.</span>
+<span id="cb4-163"><a href="#cb4-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-164"><a href="#cb4-164" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb4-165"><a href="#cb4-165" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb4-166"><a href="#cb4-166" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> norm</span>
+<span id="cb4-167"><a href="#cb4-167" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-168"><a href="#cb4-168" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> diebold_mariano(e1: np.ndarray, e2: np.ndarray, h: <span class="bu">int</span> <span class="op">=</span> <span class="dv">1</span>, loss<span class="op">=</span><span class="st">"mse"</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb4-169"><a href="#cb4-169" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""DM test with Newey-West HAC variance; e1, e2 are per-period errors."""</span></span>
+<span id="cb4-170"><a href="#cb4-170" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> loss <span class="op">==</span> <span class="st">"mse"</span>:</span>
+<span id="cb4-171"><a href="#cb4-171" aria-hidden="true" tabindex="-1"></a>        d <span class="op">=</span> e1<span class="op">**</span><span class="dv">2</span> <span class="op">-</span> e2<span class="op">**</span><span class="dv">2</span></span>
+<span id="cb4-172"><a href="#cb4-172" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> loss <span class="op">==</span> <span class="st">"mae"</span>:</span>
+<span id="cb4-173"><a href="#cb4-173" aria-hidden="true" tabindex="-1"></a>        d <span class="op">=</span> np.<span class="bu">abs</span>(e1) <span class="op">-</span> np.<span class="bu">abs</span>(e2)</span>
+<span id="cb4-174"><a href="#cb4-174" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb4-175"><a href="#cb4-175" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(loss)</span>
+<span id="cb4-176"><a href="#cb4-176" aria-hidden="true" tabindex="-1"></a>    T <span class="op">=</span> <span class="bu">len</span>(d)</span>
+<span id="cb4-177"><a href="#cb4-177" aria-hidden="true" tabindex="-1"></a>    gamma0 <span class="op">=</span> np.var(d, ddof<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb4-178"><a href="#cb4-178" aria-hidden="true" tabindex="-1"></a>    gammas <span class="op">=</span> [np.cov(d[k:], d[:<span class="op">-</span>k], ddof<span class="op">=</span><span class="dv">0</span>)[<span class="dv">0</span>, <span class="dv">1</span>] <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, h)]</span>
+<span id="cb4-179"><a href="#cb4-179" aria-hidden="true" tabindex="-1"></a>    long_run_var <span class="op">=</span> gamma0 <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> <span class="bu">sum</span>(gammas)</span>
+<span id="cb4-180"><a href="#cb4-180" aria-hidden="true" tabindex="-1"></a>    dm_stat <span class="op">=</span> d.mean() <span class="op">/</span> np.sqrt(long_run_var <span class="op">/</span> T)</span>
+<span id="cb4-181"><a href="#cb4-181" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> norm.cdf(<span class="bu">abs</span>(dm_stat)))</span>
+<span id="cb4-182"><a href="#cb4-182" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"dm"</span>: dm_stat, <span class="st">"p_value"</span>: p, <span class="st">"mean_diff"</span>: d.mean()}</span>
+<span id="cb4-183"><a href="#cb4-183" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-184"><a href="#cb4-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-185"><a href="#cb4-185" aria-hidden="true" tabindex="-1"></a><span class="fu">## The honest evaluation checklist</span></span>
+<span id="cb4-186"><a href="#cb4-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-187"><a href="#cb4-187" aria-hidden="true" tabindex="-1"></a>Before publishing or shipping a forecasting result:</span>
+<span id="cb4-188"><a href="#cb4-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-189"><a href="#cb4-189" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Time-ordered splits only.** No random shuffling, anywhere in the pipeline.</span>
+<span id="cb4-190"><a href="#cb4-190" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Multiple backtest folds** (expanding or sliding window, $K \ge 5$). Not a single train/test split.</span>
+<span id="cb4-191"><a href="#cb4-191" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Compare against the naive baselines** that matter for your problem — at minimum, naive-last-value and seasonal-naive. If your fancy model doesn't beat them, you have a bug or a bad problem framing.</span>
+<span id="cb4-192"><a href="#cb4-192" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Report MAE and MASE** (and relative to a named baseline). Add RMSE if outliers matter. Avoid MAPE unless the audience demands it and the series is bounded away from zero.</span>
+<span id="cb4-193"><a href="#cb4-193" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Report pinball loss / CRPS and prediction-interval coverage-width pairs** for probabilistic forecasts. Coverage alone is insufficient.</span>
+<span id="cb4-194"><a href="#cb4-194" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**Formal comparison test** (DM or GW) when claiming one model beats another. A 0.5% MASE reduction without a test is a rounding error, not a result.</span>
+<span id="cb4-195"><a href="#cb4-195" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>**Residual diagnostics.** If residuals show autocorrelation (Ljung–Box test), heteroskedasticity (visible fan in residual-vs-fitted plot), or structural breaks, your model is mis-specified — regardless of what the point metric says.</span>
+<span id="cb4-196"><a href="#cb4-196" aria-hidden="true" tabindex="-1"></a><span class="ss">8. </span>**Runtime and compute cost.** Report wall-clock training and inference time. A 2% MASE improvement that costs 10× the training time rarely pays for itself.</span>
+<span id="cb4-197"><a href="#cb4-197" aria-hidden="true" tabindex="-1"></a><span class="ss">9. </span>**Honest discussion of look-ahead and survivorship bias** sources, with the steps taken to avoid each.</span>
+<span id="cb4-198"><a href="#cb4-198" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-199"><a href="#cb4-199" aria-hidden="true" tabindex="-1"></a>Most published forecasting results don't do 5–9. The ones that do are the ones worth trusting.</span>
+<span id="cb4-200"><a href="#cb4-200" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-201"><a href="#cb4-201" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb4-202"><a href="#cb4-202" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-203"><a href="#cb4-203" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Metrics disagree.** A model that minimises MAE will usually not minimise RMSE; one that minimises pinball loss at $\tau = 0.5$ will not minimise pinball loss at $\tau = 0.9$. Pick the metric that matches the business loss function you actually care about — don't let the metric be the loss by accident.</span>
+<span id="cb4-204"><a href="#cb4-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Backtests measure past, not future.** A model that beats baselines on 2019–2023 data is not guaranteed to beat them on 2024–2026 data. Regime changes break models; the most robust defense is simple models with few parameters, not more sophisticated ones.</span>
+<span id="cb4-205"><a href="#cb4-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**M4/M5 competition metrics have their own pathologies.** M4 uses an OWA (overall weighted average) of sMAPE and MASE normalised against two baselines. It's a specific scoring choice; different weightings would produce different winners. Be aware of the construction of any aggregate metric before interpreting it.</span>
+<span id="cb4-206"><a href="#cb4-206" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Prediction-interval calibration is hard.** Even with a well-specified model, the asymptotic normal intervals often undercover — especially at tail quantiles and short samples. Prefer bootstrap or conformal methods for production intervals; pure parametric intervals are a last resort.</span>
+<span id="cb4-207"><a href="#cb4-207" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-208"><a href="#cb4-208" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb4-209"><a href="#cb4-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-210"><a href="#cb4-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hyndman, Rob J. &amp; George Athanasopoulos.** *Forecasting: Principles and Practice* (3rd ed.). OTexts, 2021. Free at <span class="ot">&lt;https://otexts.com/fpp3/&gt;</span>. Chapters 5 (toolbox) and 11 (advanced forecasting) are the standard reference for everything in this lecture.</span>
+<span id="cb4-211"><a href="#cb4-211" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hyndman, Rob J. &amp; Anne B. Koehler.** "Another look at measures of forecast accuracy." *IJF* 22(4):679–688, 2006. The paper that introduced MASE with the full argument.</span>
+<span id="cb4-212"><a href="#cb4-212" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Diebold, Francis X. &amp; Roberto S. Mariano.** "Comparing predictive accuracy." *Journal of Business and Economic Statistics* 13(3):253–263, 1995.</span>
+<span id="cb4-213"><a href="#cb4-213" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Giacomini, Raffaella &amp; Halbert White.** "Tests of conditional predictive ability." *Econometrica* 74(6):1545–1578, 2006.</span>
+<span id="cb4-214"><a href="#cb4-214" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Gneiting, Tilmann &amp; Adrian E. Raftery.** "Strictly proper scoring rules, prediction, and estimation." *Journal of the American Statistical Association* 102(477):359–378, 2007. The reference on CRPS, log score, Brier score, and proper scoring in general.</span>
+<span id="cb4-215"><a href="#cb4-215" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Makridakis, S., Spiliotis, E. &amp; Assimakopoulos, V.** "The M4 competition." *IJF* 36(1):54–74, 2020.</span>
+<span id="cb4-216"><a href="#cb4-216" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Makridakis, S., Spiliotis, E. &amp; Assimakopoulos, V.** "The M5 accuracy competition." *IJF* 38(4):1325–1336, 2022.</span>
+<span id="cb4-217"><a href="#cb4-217" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Taleb, Nassim Nicholas.** "A short note on P/E ratios." Working paper. On why rare-event metrics computed on backtests over-estimate out-of-sample performance.</span>
+<span id="cb4-218"><a href="#cb4-218" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`statsforecast.cross_validation`** docs: <span class="ot">&lt;https://nixtlaverse.nixtla.io/statsforecast/docs/getting-started/cross_validation.html&gt;</span>.</span>
+<span id="cb4-219"><a href="#cb4-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-220"><a href="#cb4-220" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb4-221"><a href="#cb4-221" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-222"><a href="#cb4-222" aria-hidden="true" tabindex="-1"></a>Return to the <span class="co">[</span><span class="ot">course home</span><span class="co">](../index.qmd)</span> · or try <span class="co">[</span><span class="ot">Lab 1 · ARIMA forecast end-to-end</span><span class="co">](../labs/01-arima-forecast.qmd)</span>.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">

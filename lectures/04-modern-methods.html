@@ -6,6 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="The modern neural forecasting stack from Prophet through N-BEATS, N-HiTS, Temporal Fusion Transformer, and PatchTST — with an honest reading of the M4/M5 evidence on when deep methods actually beat classical baselines.">
 
 <title>4 · Modern methods – Time Series — AIRINA Labs</title>
 <style>
@@ -535,14 +536,18 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#the-landscape-in-2026" id="toc-the-landscape-in-2026" class="nav-link active" data-scroll-target="#the-landscape-in-2026">The landscape in 2026</a></li>
-  <li><a href="#prophet-facebook-2017" id="toc-prophet-facebook-2017" class="nav-link" data-scroll-target="#prophet-facebook-2017">Prophet (Facebook, 2017)</a></li>
-  <li><a href="#garch-for-volatility" id="toc-garch-for-volatility" class="nav-link" data-scroll-target="#garch-for-volatility">GARCH (for volatility)</a></li>
-  <li><a href="#n-beats-iclr-2020" id="toc-n-beats-iclr-2020" class="nav-link" data-scroll-target="#n-beats-iclr-2020">N-BEATS (ICLR 2020)</a></li>
-  <li><a href="#temporal-fusion-transformer-lim-et-al.-2019" id="toc-temporal-fusion-transformer-lim-et-al.-2019" class="nav-link" data-scroll-target="#temporal-fusion-transformer-lim-et-al.-2019">Temporal Fusion Transformer (Lim et al.&nbsp;2019)</a></li>
-  <li><a href="#patchtst-iclr-2023" id="toc-patchtst-iclr-2023" class="nav-link" data-scroll-target="#patchtst-iclr-2023">PatchTST (ICLR 2023)</a></li>
-  <li><a href="#which-to-pick-decision-tree" id="toc-which-to-pick-decision-tree" class="nav-link" data-scroll-target="#which-to-pick-decision-tree">Which to pick, decision tree</a></li>
-  <li><a href="#llm-based-forecasters-bleeding-edge-2024" id="toc-llm-based-forecasters-bleeding-edge-2024" class="nav-link" data-scroll-target="#llm-based-forecasters-bleeding-edge-2024">LLM-based forecasters (bleeding edge, 2024+)</a></li>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#the-landscape-as-of-late-2026" id="toc-the-landscape-as-of-late-2026" class="nav-link" data-scroll-target="#the-landscape-as-of-late-2026">The landscape as of late 2026</a></li>
+  <li><a href="#prophet" id="toc-prophet" class="nav-link" data-scroll-target="#prophet">Prophet</a></li>
+  <li><a href="#n-beats" id="toc-n-beats" class="nav-link" data-scroll-target="#n-beats">N-BEATS</a></li>
+  <li><a href="#n-hits" id="toc-n-hits" class="nav-link" data-scroll-target="#n-hits">N-HiTS</a></li>
+  <li><a href="#temporal-fusion-transformer" id="toc-temporal-fusion-transformer" class="nav-link" data-scroll-target="#temporal-fusion-transformer">Temporal Fusion Transformer</a></li>
+  <li><a href="#patchtst" id="toc-patchtst" class="nav-link" data-scroll-target="#patchtst">PatchTST</a></li>
+  <li><a href="#when-deep-methods-win-vs-classical-methods-the-m4m5-evidence" id="toc-when-deep-methods-win-vs-classical-methods-the-m4m5-evidence" class="nav-link" data-scroll-target="#when-deep-methods-win-vs-classical-methods-the-m4m5-evidence">When deep methods win vs classical methods — the M4/M5 evidence</a></li>
+  <li><a href="#benchmarking-side-by-side" id="toc-benchmarking-side-by-side" class="nav-link" data-scroll-target="#benchmarking-side-by-side">Benchmarking side-by-side</a></li>
+  <li><a href="#foundation-forecasters" id="toc-foundation-forecasters" class="nav-link" data-scroll-target="#foundation-forecasters">Foundation forecasters</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/time-series/edit/main/lectures/04-modern-methods.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/time-series/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
@@ -554,9 +559,14 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-the-ts-problem.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/04-modern-methods.html">4 · Modern methods</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">4 · Modern methods</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">Prophet, GARCH, N-BEATS, PatchTST — when to reach for which</p>
+<p class="subtitle lead">Prophet, N-BEATS, N-HiTS, TFT, PatchTST — and the stubborn evidence that classical methods still win a lot of the time</p>
 </div>
 
+<div>
+  <div class="description">
+    The modern neural forecasting stack from Prophet through N-BEATS, N-HiTS, Temporal Fusion Transformer, and PatchTST — with an honest reading of the M4/M5 evidence on when deep methods actually beat classical baselines.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -571,88 +581,194 @@ window.Quarto = {
 </header>
 
 
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Status
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Draft outline — expanding each section.</p>
-</div>
-</div>
-<section id="the-landscape-in-2026" class="level2">
-<h2 class="anchored" data-anchor-id="the-landscape-in-2026">The landscape in 2026</h2>
-<p>Classical methods (ARIMA, state-space) still beat neural forecasters on short series. Neural methods win when you have <strong>many related series</strong> (retail SKUs, sensor networks, traffic across routes) and can share information across them. Classical methods win when you have <strong>one series and need interpretable uncertainty</strong>.</p>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
+<ul>
+<li>Place Prophet, N-BEATS, N-HiTS, TFT, and PatchTST on a single family tree and explain the key inductive bias each one bakes in.</li>
+<li>Pick between a classical method (SARIMA, ETS, state-space UCM) and a deep forecaster based on sample size, series count, and covariate availability — without buying the marketing.</li>
+<li>Read the M4 and M5 competition evidence correctly: what deep methods won, what they lost, and what hybrid winners did.</li>
+<li>Set up a side-by-side benchmark in Python using <code>statsforecast</code>, <code>prophet</code>, <code>neuralforecast</code>, and <code>darts</code>.</li>
+</ul>
 </section>
-<section id="prophet-facebook-2017" class="level2">
-<h2 class="anchored" data-anchor-id="prophet-facebook-2017">Prophet (Facebook, 2017)</h2>
-<p>A structural model: <span class="math inline">y_t = g(t) + s(t) + h(t) + \varepsilon_t</span> with trend, seasonality, holidays. Automatic changepoint detection on the trend.</p>
-<p>Strengths: handles missing data; robust to outliers; fits in seconds; interpretable components.</p>
-<p>Weaknesses: not probabilistic enough for high-stakes work; mixed empirical results vs ARIMA in benchmarks (see Hyndman &amp; Taylor on this).</p>
-<p>Pedagogical: Prophet is the right first thing to try on an unfamiliar business series. Benchmark against SARIMA.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> prophet <span class="im">import</span> Prophet</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> pd.DataFrame({<span class="st">"ds"</span>: timestamps, <span class="st">"y"</span>: y})</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>m <span class="op">=</span> Prophet()</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>m.fit(df)</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>future <span class="op">=</span> m.make_future_dataframe(periods<span class="op">=</span><span class="dv">30</span>)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>forecast <span class="op">=</span> m.predict(future)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>m.plot(forecast)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="the-landscape-as-of-late-2026" class="level2">
+<h2 class="anchored" data-anchor-id="the-landscape-as-of-late-2026">The landscape as of late 2026</h2>
+<p>For a decade there was a simple story: classical methods (ARIMA, ETS, state-space) rule small datasets; neural methods rule large ones. The M4 competition (2018) partially confirmed this; the M5 competition (2020) complicated it. The post-2020 neural architectures (N-BEATS, N-HiTS, TFT, PatchTST) are genuinely better than their 2015–2018 predecessors, but they’re still not uniformly better than well-tuned classical methods — especially on short series without rich covariates.</p>
+<p>A useful way to read the space:</p>
+<ul>
+<li><strong>Classical methods (SARIMA, ETS, UCM, GARCH)</strong> — parametric, interpretable, honest intervals, no training needed per se. Shine on: single series with <span class="math inline">&lt; 500</span> observations, series with clear seasonal structure, situations where interpretable components matter.</li>
+<li><strong>Prophet</strong> — a shallow structural model with automatic changepoint detection. Shines on: business series with holidays and multiple seasonalities, as a first-pass baseline. Loses when the autocorrelation structure is non-trivial.</li>
+<li><strong>Deep univariate forecasters (N-BEATS, N-HiTS, PatchTST)</strong> — learned feature extraction on sequences, trained across many related series. Shine on: panels of hundreds to tens of thousands of series with shared structure.</li>
+<li><strong>Attention-based multivariate forecasters (TFT, Informer, Autoformer, TimesNet)</strong> — handle known future covariates, static metadata, and quantile outputs. Shine on: forecasting with rich side information (retail, energy, traffic).</li>
+<li><strong>Foundation forecasters (Chronos, Moirai, TimesFM, TimeGPT)</strong> — pretrained on diverse time-series corpora, zero-shot or few-shot on new series. State as of 2025 is: competitive zero-shot with tuned classical baselines on many tasks, still behind task-specific models on the hardest benchmarks.</li>
+</ul>
 </section>
-<section id="garch-for-volatility" class="level2">
-<h2 class="anchored" data-anchor-id="garch-for-volatility">GARCH (for volatility)</h2>
-<p>Financial returns have <strong>volatility clustering</strong> — large moves cluster together — that ARIMA on the mean cannot capture. GARCH(<span class="math inline">p, q</span>) models the conditional variance directly: <span class="math display">
-\sigma_t^2 = \omega + \sum_{i=1}^p \alpha_i \varepsilon_{t-i}^2 + \sum_{j=1}^q \beta_j \sigma_{t-j}^2.
+<section id="prophet" class="level2">
+<h2 class="anchored" data-anchor-id="prophet">Prophet</h2>
+<p>Taylor &amp; Letham (2018) “Forecasting at scale” <em>The American Statistician</em> 72(1):37–45 — originally a Facebook internal tool for business forecasting, open-sourced in 2017. Model: <span class="math display">
+y_t = g(t) + s(t) + h(t) + \varepsilon_t,
+</span> with:</p>
+<ul>
+<li><span class="math inline">g(t)</span>: piecewise-linear or logistic-growth trend with automatically detected changepoints. Prior over changepoints is sparse (Laplace), so most are zero.</li>
+<li><span class="math inline">s(t)</span>: Fourier-series seasonalities (yearly, weekly, daily — any user-defined period), with the number of Fourier terms as a hyperparameter.</li>
+<li><span class="math inline">h(t)</span>: user-supplied holiday effects — categorical regressors.</li>
+<li><span class="math inline">\varepsilon_t</span>: i.i.d. Gaussian noise.</li>
+</ul>
+<p>Fit via MAP or full HMC (Stan backend). The key strengths: fits in seconds, handles missing data and irregular sampling natively, exposes an interpretable decomposition, and the API is embarrassingly simple.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> prophet <span class="im">import</span> Prophet</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> pd.DataFrame({<span class="st">"ds"</span>: timestamps, <span class="st">"y"</span>: values})</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>m <span class="op">=</span> Prophet(</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    yearly_seasonality<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    weekly_seasonality<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    daily_seasonality<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    changepoint_prior_scale<span class="op">=</span><span class="fl">0.05</span>,  <span class="co"># increase to allow more trend flexibility</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    seasonality_mode<span class="op">=</span><span class="st">"additive"</span>,    <span class="co"># or "multiplicative"</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>m.add_country_holidays(country_name<span class="op">=</span><span class="st">"US"</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>m.fit(df)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>future <span class="op">=</span> m.make_future_dataframe(periods<span class="op">=</span><span class="dv">90</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>forecast <span class="op">=</span> m.predict(future)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>m.plot(forecast)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>m.plot_components(forecast)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>When Prophet wins.</strong> Business series with strong holiday effects, multiple overlapping seasonalities (weekly × yearly), piecewise-linear trends with occasional regime shifts, and the need to hand a stakeholder a decomposition plot. It’s the right first baseline on an unfamiliar business series.</p>
+<p><strong>When Prophet loses.</strong> The model has <em>no</em> short-term autocorrelation structure: conditional on trend + seasonality + holidays, residuals are assumed i.i.d. If your series has meaningful AR structure (most financial, demand, or sensor data), Prophet systematically leaves information on the table. Benchmarks like M4 and M5 confirm this: Prophet is roughly competitive with naive baselines on residual-autocorrelated series — i.e., worse than SARIMA or ETS on most of them. For an honest assessment, see the discussion in Hyndman’s blog <a href="https://robjhyndman.com/hyndsight/forecasting-forestry-prophet/" class="uri">https://robjhyndman.com/hyndsight/forecasting-forestry-prophet/</a> and the Makridakis et al.&nbsp;M5 overview below.</p>
+</section>
+<section id="n-beats" class="level2">
+<h2 class="anchored" data-anchor-id="n-beats">N-BEATS</h2>
+<p>Oreshkin, Carpov, Chapados, Bengio (2020) “N-BEATS: Neural basis expansion analysis for interpretable time series forecasting” <em>ICLR</em>; arXiv:1905.10437. Fully-connected residual stack with no recurrence, no convolutions, no attention. Each <em>block</em> takes a lookback window of length <span class="math inline">L</span>, predicts both a <em>backcast</em> (to be subtracted from the input) and a <em>forecast</em>. Stacks of blocks chain via residual connections:</p>
+<p><span class="math display">
+\text{backcast}_i, \text{forecast}_i = \text{Block}_i(\text{residual}_{i-1})
+</span> <span class="math display">
+\text{residual}_i = \text{residual}_{i-1} - \text{backcast}_i
 </span></p>
-<p>GARCH(1, 1) — one past squared innovation, one past variance — fits almost all equity returns adequately. Essential for risk / VaR / option pricing.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> arch <span class="im">import</span> arch_model</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>am <span class="op">=</span> arch_model(returns, vol<span class="op">=</span><span class="st">"GARCH"</span>, p<span class="op">=</span><span class="dv">1</span>, q<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> am.fit(disp<span class="op">=</span><span class="st">"off"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Final forecast is <span class="math inline">\sum_i \text{forecast}_i</span>. Two variants: <em>generic</em> basis (fully learned) and <em>interpretable</em> basis (blocks constrained to produce trend or seasonality components via fixed polynomial / Fourier bases).</p>
+<p>Won the M4 (2018) competition when evaluated post-hoc — the published N-BEATS is better than any of the pure methods the M4 competitors submitted, though the M4 winner (Smyl’s ES-RNN) is a hybrid of ES and LSTM that N-BEATS only narrowly beats.</p>
+<p><strong>Why it works.</strong> No recurrence means highly parallel training. The residual structure gives each block a well-defined “slot” of the signal to explain. The interpretable variant gives a decomposition at the cost of some accuracy.</p>
 </section>
-<section id="n-beats-iclr-2020" class="level2">
-<h2 class="anchored" data-anchor-id="n-beats-iclr-2020">N-BEATS (ICLR 2020)</h2>
-<p>The first neural forecaster to convincingly beat classical methods on standard benchmarks (M3, M4). Fully-connected residual blocks; each block learns a trend or seasonality component.</p>
-<p>Key insight: <strong>no recurrence, no attention</strong> — pure MLPs structured for interpretable decomposition.</p>
+<section id="n-hits" class="level2">
+<h2 class="anchored" data-anchor-id="n-hits">N-HiTS</h2>
+<p>Challu, Olivares, Oreshkin, Garza, Mergenthaler, Dubrawski (2023) “N-HiTS: Neural hierarchical interpolation for time series forecasting” <em>AAAI</em>; arXiv:2201.12886. Improves N-BEATS with three ideas:</p>
+<ol type="1">
+<li><strong>Multi-rate signal processing.</strong> Blocks operate at different pooling scales — high-frequency early, low-frequency late. Captures multi-scale structure explicitly.</li>
+<li><strong>Hierarchical interpolation.</strong> Forecasts at coarser scales are interpolated to the output resolution, not learned at full resolution directly. Reduces parameters.</li>
+<li><strong>Expressivity ratio control.</strong> Each block has a limited output dimensionality, forcing the hierarchy to actually distribute the signal across scales.</li>
+</ol>
+<p>Outperforms N-BEATS on long-horizon forecasting benchmarks (ETT, Weather, Traffic, Electricity) with roughly 10× fewer parameters. The hierarchical / multi-rate inductive bias is the key — it’s closer to the decomposition classical methods do explicitly.</p>
 </section>
-<section id="temporal-fusion-transformer-lim-et-al.-2019" class="level2">
-<h2 class="anchored" data-anchor-id="temporal-fusion-transformer-lim-et-al.-2019">Temporal Fusion Transformer (Lim et al.&nbsp;2019)</h2>
-<p>Transformer-based, handles multiple related series with static + dynamic covariates. The modern go-to when you have &gt;100 series and auxiliary features.</p>
+<section id="temporal-fusion-transformer" class="level2">
+<h2 class="anchored" data-anchor-id="temporal-fusion-transformer">Temporal Fusion Transformer</h2>
+<p>Lim, Arik, Loeff, Pfister (2021) “Temporal Fusion Transformers for interpretable multi-horizon time series forecasting” <em>IJF</em> 37:1748–1764; arXiv:1912.09363. The reference architecture for <em>covariate-rich</em> forecasting. Architecture:</p>
+<ul>
+<li>Static covariate encoder (customer ID, store type, SKU category — things that don’t change with time).</li>
+<li>Variable selection networks that gate which time-varying covariates matter at each step.</li>
+<li>LSTM encoder on the past, LSTM decoder on the future.</li>
+<li>Attention block on top of the LSTM outputs, interpretable via attention weights.</li>
+<li>Quantile output heads (e.g., <span class="math inline">0.1, 0.5, 0.9</span>), trained with pinball loss — forecasts are intervals, not just point predictions.</li>
+</ul>
+<p>Handles <strong>known future covariates</strong> (promotions, holidays, scheduled events) cleanly — you feed them into the decoder as inputs. This is the usual reason to pick TFT over N-BEATS/N-HiTS: when you have a lot of context about the future that would be wasted in a pure univariate model.</p>
 </section>
-<section id="patchtst-iclr-2023" class="level2">
-<h2 class="anchored" data-anchor-id="patchtst-iclr-2023">PatchTST (ICLR 2023)</h2>
-<p>Treats the time series as a sequence of <strong>patches</strong> (chunks of consecutive values), applies a vanilla transformer. Current SOTA on many long-horizon forecasting benchmarks.</p>
-<p>Code via the <code>darts</code> or <code>neuralforecast</code> libraries:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># via darts</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> darts <span class="im">import</span> TimeSeries</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> darts.models <span class="im">import</span> TFTModel, NBEATSModel</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>ts <span class="op">=</span> TimeSeries.from_values(y)</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> NBEATSModel(input_chunk_length<span class="op">=</span><span class="dv">24</span>, output_chunk_length<span class="op">=</span><span class="dv">12</span>, n_epochs<span class="op">=</span><span class="dv">50</span>)</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>model.fit(ts)</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>forecast <span class="op">=</span> model.predict(<span class="dv">12</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="patchtst" class="level2">
+<h2 class="anchored" data-anchor-id="patchtst">PatchTST</h2>
+<p>Nie, Nguyen, Sinthong, Kalagnanam (2023) “A time series is worth 64 words: Long-term forecasting with transformers” <em>ICLR</em>; arXiv:2211.14730. Takes the lessons of ViT (patching) and applies them to time series.</p>
+<p>Two design choices:</p>
+<ol type="1">
+<li><strong>Patching.</strong> Split the input series of length <span class="math inline">L</span> into patches of length <span class="math inline">P</span> (e.g., <span class="math inline">P = 16</span>), reducing sequence length by a factor of <span class="math inline">P</span>. Transformers now attend over <span class="math inline">L/P</span> tokens instead of <span class="math inline">L</span>. Dramatically cheaper and — surprisingly — more accurate.</li>
+<li><strong>Channel independence.</strong> For multivariate series, apply the same transformer to each channel independently. The architecture learns per-channel representations; cross-channel information is fused only implicitly through shared parameters.</li>
+</ol>
+<p>Channel independence contradicted a decade of “cross-channel attention is where the gains are” claims — and empirically, on standard long-horizon benchmarks, it wins. The paper attributes this to the fact that cross-channel attention on short sequences is prone to over-fitting to spurious correlations.</p>
+<p>PatchTST sits near the top of the leaderboard on long-horizon multivariate forecasting benchmarks (ETT, Weather, Electricity, Traffic). But the gap to N-HiTS and even well-tuned DLinear (Zeng et al.&nbsp;2023 “Are Transformers Effective for Time Series Forecasting?”, arXiv:2205.13504) is often smaller than it looks.</p>
 </section>
-<section id="which-to-pick-decision-tree" class="level2">
-<h2 class="anchored" data-anchor-id="which-to-pick-decision-tree">Which to pick, decision tree</h2>
-<pre><code>Is it a single series?
-├── Yes:
-│   ├── Need interpretability + confidence intervals → SARIMA or state-space
-│   ├── Need "something that works" quickly → Prophet
-│   └── Financial return (volatility matters) → GARCH on top of ARIMA on mean
-└── No (many related series):
-    ├── &lt;100 series → Still try SARIMA per series, pool via hierarchical model
-    ├── 100 – 10k series → N-BEATS or TFT
-    └── &gt;10k series + want SOTA → PatchTST or foundation-model forecasters</code></pre>
+<section id="when-deep-methods-win-vs-classical-methods-the-m4m5-evidence" class="level2">
+<h2 class="anchored" data-anchor-id="when-deep-methods-win-vs-classical-methods-the-m4m5-evidence">When deep methods win vs classical methods — the M4/M5 evidence</h2>
+<p>The Makridakis competitions are the only large-scale, blind-evaluation evidence on this question. M4 (Makridakis, Spiliotis, Assimakopoulos 2020 <em>IJF</em> 36(1):54–74) ran 100,000 series of varying frequency; M5 (Makridakis, Spiliotis, Assimakopoulos 2022 <em>IJF</em> 38(4):1325–1336) ran Walmart hierarchical retail data with ~42,000 series.</p>
+<p><strong>M4 (2018).</strong> The top 10 submissions were all hybrids of classical and neural methods. The pure-neural methods in M4 lost badly; the pure-classical methods were competitive but not winners. Smyl’s ES-RNN (an ES model with an LSTM correction) won. N-BEATS, published after the competition, beat Smyl post-hoc — the first clean “pure neural beats everything” result at scale.</p>
+<p><strong>M5 (2020).</strong> Hierarchical retail demand with lots of covariates. Won by a gradient-boosting ensemble (LightGBM). Deep methods were in the mix but did not win the top prize. The accuracy competition was won by a single contributor who used LGBM with handcrafted features; the uncertainty competition was also won with gradient boosting.</p>
+<p><strong>What this means.</strong></p>
+<ul>
+<li>Deep forecasters uniformly beat classical ones only in the regime where you have <strong>many related series with shared structure</strong>. On a single short series, SARIMA or ETS is usually fine — and usually better than N-BEATS trained on that one series alone.</li>
+<li>When you have rich covariates, gradient boosting (LGBM, XGBoost) with feature engineering is often the strongest baseline — not a transformer. This is the uncomfortable M5 finding that the deep-forecasting literature tends to understate.</li>
+<li>The M-competition winners are almost always ensembles. Averaging several models beats any single one.</li>
+<li><strong>Classical methods are extremely well-tuned baselines.</strong> AutoARIMA and ETS run in seconds per series; <code>statsforecast</code> lets you fit thousands of them in parallel. The bar for a deep method to be “better” is not just higher accuracy — it’s enough higher to pay for the complexity.</li>
+</ul>
 </section>
-<section id="llm-based-forecasters-bleeding-edge-2024" class="level2">
-<h2 class="anchored" data-anchor-id="llm-based-forecasters-bleeding-edge-2024">LLM-based forecasters (bleeding edge, 2024+)</h2>
-<p>TimeGPT, Chronos (Amazon), Moirai (Salesforce), TimeLLM — pretrained foundation models for forecasting, zero-shot. Early results suggest they work surprisingly well on unfamiliar series. Still fragile for production.</p>
+<section id="benchmarking-side-by-side" class="level2">
+<h2 class="anchored" data-anchor-id="benchmarking-side-by-side">Benchmarking side-by-side</h2>
+<p>The modern Python ecosystem makes direct comparison easy — <code>statsforecast</code> (Nixtla) for classical, <code>neuralforecast</code> (also Nixtla) for deep, with a shared API. <code>darts</code> (Unit8) wraps both plus Prophet.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsforecast <span class="im">import</span> StatsForecast</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsforecast.models <span class="im">import</span> AutoARIMA, AutoETS, Naive, SeasonalNaive</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> neuralforecast <span class="im">import</span> NeuralForecast</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> neuralforecast.models <span class="im">import</span> NBEATS, NHITS, PatchTST</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Dataframe with columns: ['unique_id', 'ds', 'y']</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>train, test <span class="op">=</span> df[df.ds <span class="op">&lt;</span> cutoff], df[df.ds <span class="op">&gt;=</span> cutoff]</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>horizon <span class="op">=</span> <span class="dv">24</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Classical — seconds for thousands of series</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>sf <span class="op">=</span> StatsForecast(</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    models<span class="op">=</span>[AutoARIMA(season_length<span class="op">=</span><span class="dv">24</span>), AutoETS(season_length<span class="op">=</span><span class="dv">24</span>),</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>            SeasonalNaive(season_length<span class="op">=</span><span class="dv">24</span>), Naive()],</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    freq<span class="op">=</span><span class="st">"H"</span>, n_jobs<span class="op">=-</span><span class="dv">1</span>,</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>sf.fit(train)</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>cls_forecasts <span class="op">=</span> sf.predict(h<span class="op">=</span>horizon)</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Deep — minutes to hours</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>nf <span class="op">=</span> NeuralForecast(</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    models<span class="op">=</span>[</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        NBEATS(h<span class="op">=</span>horizon, input_size<span class="op">=</span><span class="dv">4</span> <span class="op">*</span> horizon, max_steps<span class="op">=</span><span class="dv">1000</span>),</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        NHITS(h<span class="op">=</span>horizon, input_size<span class="op">=</span><span class="dv">4</span> <span class="op">*</span> horizon, max_steps<span class="op">=</span><span class="dv">1000</span>),</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        PatchTST(h<span class="op">=</span>horizon, input_size<span class="op">=</span><span class="dv">4</span> <span class="op">*</span> horizon, max_steps<span class="op">=</span><span class="dv">1000</span>),</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    freq<span class="op">=</span><span class="st">"H"</span>,</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>nf.fit(train)</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>deep_forecasts <span class="op">=</span> nf.predict()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Then score both forecast sets against <code>test</code> using scale-free metrics (MASE, sMAPE) from the next lecture, and look at per-series performance — not just the global average. The deep methods often win on average while losing on a long tail of easy series where SARIMA already saturates.</p>
+</section>
+<section id="foundation-forecasters" class="level2">
+<h2 class="anchored" data-anchor-id="foundation-forecasters">Foundation forecasters</h2>
+<p>As of late 2025–2026, several pretrained “forecasting foundation models” are available:</p>
+<ul>
+<li><strong>Chronos</strong> (Ansari et al.&nbsp;2024, arXiv:2403.07815, Amazon). Tokenises time series into a vocabulary and trains a T5-style encoder-decoder. Zero-shot forecasting competitive with task-specific models on many series.</li>
+<li><strong>Moirai</strong> (Woo et al.&nbsp;2024, arXiv:2402.02592, Salesforce). Universal time-series transformer with masked encoding.</li>
+<li><strong>TimesFM</strong> (Das et al.&nbsp;2024, arXiv:2310.10688, Google). Decoder-only transformer, patch-based.</li>
+<li><strong>TimeGPT</strong> (Garza et al.&nbsp;2023, Nixtla). Commercial, closed weights.</li>
+</ul>
+<p>Early benchmarks suggest these models are competitive zero-shot with tuned classical baselines on many tasks but still behind task-specific models on the hardest benchmarks. They are not yet a replacement for domain-specific modelling — but they <em>are</em> a plausible first-pass baseline that costs an API call or a small download, with no training.</p>
+<p><strong>Where foundation forecasters help:</strong> cold-start forecasting on a new series where you don’t have time to fit a per-series model, or exploratory analysis across many disparate series.</p>
+<p><strong>Where they don’t help:</strong> series with strong domain-specific structure (financial returns, high-frequency sensor data, regime-switching), series requiring exogenous covariates (foundation models mostly don’t condition on exogenous inputs yet), or situations where you need calibrated uncertainty (point forecasts are usable, quantiles are more variable).</p>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
+<ul>
+<li><strong>No free lunch is real.</strong> Benchmarks reporting “SOTA” long-horizon forecasting are sensitive to the choice of lookback window, the specific metric, and the subset of ETT/Weather/Traffic/Electricity datasets used. Zeng et al.&nbsp;(2023, arXiv:2205.13504) showed that a <em>single-layer linear model</em> (DLinear) beats most pre-2022 transformer-based forecasters on the standard long-horizon benchmarks. Several of those benchmarks are now considered saturated or borderline-broken.</li>
+<li><strong>Compute cost.</strong> Training N-BEATS/NHITS/PatchTST on a panel of 10,000 series on a GPU takes 15–60 minutes; refitting daily is doable. AutoARIMA on the same panel in <code>statsforecast</code> is 2–10 minutes on CPU. Factor the cost into the decision.</li>
+<li><strong>Uncertainty is harder than point accuracy.</strong> Most deep forecasters produce point forecasts and add prediction intervals via quantile heads or MC dropout as an afterthought. Calibration (Lecture 5) of these intervals is typically worse than classical methods’ built-in intervals. If intervals matter to your business, test them.</li>
+<li><strong>Leaderboards ≠ production.</strong> The ETT / Traffic / Electricity benchmarks have been iterated on for years; many papers overfit to them implicitly. Real production forecasting problems rarely look like these benchmarks — they have more missing data, more structural breaks, more covariates, and more business constraints (unit conversions, non-negativity, integer outputs).</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Hyndman, Rob J. &amp; George Athanasopoulos.</strong> <em>Forecasting: Principles and Practice</em> (3rd ed.). OTexts, 2021. Free at <a href="https://otexts.com/fpp3/" class="uri">https://otexts.com/fpp3/</a>. The standard reference for classical methods with runnable R code; Python port at <a href="https://otexts.com/fpppy/" class="uri">https://otexts.com/fpppy/</a>.</li>
+<li><strong>Taylor, Sean J. &amp; Benjamin Letham.</strong> “Forecasting at scale.” <em>The American Statistician</em> 72(1):37–45, 2018. The Prophet paper.</li>
+<li><strong>Oreshkin, B. N., Carpov, D., Chapados, N. &amp; Bengio, Y.</strong> “N-BEATS: Neural basis expansion analysis for interpretable time series forecasting.” <em>ICLR</em> 2020. arXiv:1905.10437.</li>
+<li><strong>Challu, C., Olivares, K. G., Oreshkin, B. N. et al.</strong> “N-HiTS: Neural hierarchical interpolation for time series forecasting.” <em>AAAI</em> 2023. arXiv:2201.12886.</li>
+<li><strong>Lim, B., Arik, S. O., Loeff, N. &amp; Pfister, T.</strong> “Temporal Fusion Transformers for interpretable multi-horizon time series forecasting.” <em>IJF</em> 37(4):1748–1764, 2021. arXiv:1912.09363.</li>
+<li><strong>Nie, Y., Nguyen, N. H., Sinthong, P. &amp; Kalagnanam, J.</strong> “A time series is worth 64 words: Long-term forecasting with transformers.” <em>ICLR</em> 2023. arXiv:2211.14730. The PatchTST paper.</li>
+<li><strong>Zeng, A., Chen, M., Zhang, L. &amp; Xu, Q.</strong> “Are Transformers effective for time series forecasting?” <em>AAAI</em> 2023. arXiv:2205.13504. The uncomfortable result that a linear baseline beats many transformers.</li>
+<li><strong>Makridakis, S., Spiliotis, E. &amp; Assimakopoulos, V.</strong> “The M4 competition: 100,000 time series and 61 forecasting methods.” <em>IJF</em> 36(1):54–74, 2020.</li>
+<li><strong>Makridakis, S., Spiliotis, E. &amp; Assimakopoulos, V.</strong> “The M5 accuracy competition: Results, findings and conclusions.” <em>IJF</em> 38(4):1325–1336, 2022.</li>
+<li><strong>Smyl, Slawek.</strong> “A hybrid method of exponential smoothing and recurrent neural networks for time series forecasting.” <em>IJF</em> 36(1):75–85, 2020. The M4 winner.</li>
+<li><strong><code>statsforecast</code></strong> (Nixtla): <a href="https://github.com/Nixtla/statsforecast" class="uri">https://github.com/Nixtla/statsforecast</a>. <strong><code>neuralforecast</code></strong>: <a href="https://github.com/Nixtla/neuralforecast" class="uri">https://github.com/Nixtla/neuralforecast</a>. <strong><code>darts</code></strong> (Unit8): <a href="https://github.com/unit8co/darts" class="uri">https://github.com/unit8co/darts</a>.</li>
+</ul>
 </section>
 <section id="next" class="level2">
 <h2 class="anchored" data-anchor-id="next">Next</h2>
-<p>→ <a href="../lectures/05-evaluation.html">Lecture 5 · Forecast evaluation</a></p>
+<p>→ <a href="../lectures/05-evaluation.html">Lecture 5 · Forecast evaluation</a> — walk-forward validation, MASE, prediction-interval coverage, and the backtesting pitfalls that make most published “results” overstate performance.</p>
 
 
 <!-- -->
@@ -1247,103 +1363,217 @@ window.Quarto = {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "4 · Modern methods"</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Prophet, GARCH, N-BEATS, PatchTST — when to reach for which"</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="fu">### Status</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>Draft outline — expanding each section.</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## The landscape in 2026</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>Classical methods (ARIMA, state-space) still beat neural forecasters on short series. Neural methods win when you have **many related series** (retail SKUs, sensor networks, traffic across routes) and can share information across them. Classical methods win when you have **one series and need interpretable uncertainty**.</span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="fu">## Prophet (Facebook, 2017)</span></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>A structural model: $y_t = g(t) + s(t) + h(t) + \varepsilon_t$ with trend, seasonality, holidays. Automatic changepoint detection on the trend.</span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>Strengths: handles missing data; robust to outliers; fits in seconds; interpretable components.</span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>Weaknesses: not probabilistic enough for high-stakes work; mixed empirical results vs ARIMA in benchmarks (see Hyndman &amp; Taylor on this).</span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>Pedagogical: Prophet is the right first thing to try on an unfamiliar business series. Benchmark against SARIMA.</span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> prophet <span class="im">import</span> Prophet</span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> pd.DataFrame({<span class="st">"ds"</span>: timestamps, <span class="st">"y"</span>: y})</span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>m <span class="op">=</span> Prophet()</span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>m.fit(df)</span>
-<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>future <span class="op">=</span> m.make_future_dataframe(periods<span class="op">=</span><span class="dv">30</span>)</span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>forecast <span class="op">=</span> m.predict(future)</span>
-<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>m.plot(forecast)</span>
-<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="fu">## GARCH (for volatility)</span></span>
-<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>Financial returns have **volatility clustering** — large moves cluster together — that ARIMA on the mean cannot capture. GARCH($p, q$) models the conditional variance directly:</span>
-<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>\sigma_t^2 = \omega + \sum_{i=1}^p \alpha_i \varepsilon_{t-i}^2 + \sum_{j=1}^q \beta_j \sigma_{t-j}^2.</span>
-<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>GARCH(1, 1) — one past squared innovation, one past variance — fits almost all equity returns adequately. Essential for risk / VaR / option pricing.</span>
-<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> arch <span class="im">import</span> arch_model</span>
-<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a>am <span class="op">=</span> arch_model(returns, vol<span class="op">=</span><span class="st">"GARCH"</span>, p<span class="op">=</span><span class="dv">1</span>, q<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> am.fit(disp<span class="op">=</span><span class="st">"off"</span>)</span>
-<span id="cb5-48"><a href="#cb5-48" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-49"><a href="#cb5-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-50"><a href="#cb5-50" aria-hidden="true" tabindex="-1"></a><span class="fu">## N-BEATS (ICLR 2020)</span></span>
-<span id="cb5-51"><a href="#cb5-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-52"><a href="#cb5-52" aria-hidden="true" tabindex="-1"></a>The first neural forecaster to convincingly beat classical methods on standard benchmarks (M3, M4). Fully-connected residual blocks; each block learns a trend or seasonality component.</span>
-<span id="cb5-53"><a href="#cb5-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-54"><a href="#cb5-54" aria-hidden="true" tabindex="-1"></a>Key insight: **no recurrence, no attention** — pure MLPs structured for interpretable decomposition.</span>
-<span id="cb5-55"><a href="#cb5-55" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-56"><a href="#cb5-56" aria-hidden="true" tabindex="-1"></a><span class="fu">## Temporal Fusion Transformer (Lim et al. 2019)</span></span>
-<span id="cb5-57"><a href="#cb5-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-58"><a href="#cb5-58" aria-hidden="true" tabindex="-1"></a>Transformer-based, handles multiple related series with static + dynamic covariates. The modern go-to when you have &gt;100 series and auxiliary features.</span>
-<span id="cb5-59"><a href="#cb5-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-60"><a href="#cb5-60" aria-hidden="true" tabindex="-1"></a><span class="fu">## PatchTST (ICLR 2023)</span></span>
-<span id="cb5-61"><a href="#cb5-61" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-62"><a href="#cb5-62" aria-hidden="true" tabindex="-1"></a>Treats the time series as a sequence of **patches** (chunks of consecutive values), applies a vanilla transformer. Current SOTA on many long-horizon forecasting benchmarks.</span>
-<span id="cb5-63"><a href="#cb5-63" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-64"><a href="#cb5-64" aria-hidden="true" tabindex="-1"></a>Code via the <span class="in">`darts`</span> or <span class="in">`neuralforecast`</span> libraries:</span>
-<span id="cb5-65"><a href="#cb5-65" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-66"><a href="#cb5-66" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb5-67"><a href="#cb5-67" aria-hidden="true" tabindex="-1"></a><span class="co"># via darts</span></span>
-<span id="cb5-68"><a href="#cb5-68" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> darts <span class="im">import</span> TimeSeries</span>
-<span id="cb5-69"><a href="#cb5-69" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> darts.models <span class="im">import</span> TFTModel, NBEATSModel</span>
-<span id="cb5-70"><a href="#cb5-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-71"><a href="#cb5-71" aria-hidden="true" tabindex="-1"></a>ts <span class="op">=</span> TimeSeries.from_values(y)</span>
-<span id="cb5-72"><a href="#cb5-72" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> NBEATSModel(input_chunk_length<span class="op">=</span><span class="dv">24</span>, output_chunk_length<span class="op">=</span><span class="dv">12</span>, n_epochs<span class="op">=</span><span class="dv">50</span>)</span>
-<span id="cb5-73"><a href="#cb5-73" aria-hidden="true" tabindex="-1"></a>model.fit(ts)</span>
-<span id="cb5-74"><a href="#cb5-74" aria-hidden="true" tabindex="-1"></a>forecast <span class="op">=</span> model.predict(<span class="dv">12</span>)</span>
-<span id="cb5-75"><a href="#cb5-75" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-76"><a href="#cb5-76" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-77"><a href="#cb5-77" aria-hidden="true" tabindex="-1"></a><span class="fu">## Which to pick, decision tree</span></span>
-<span id="cb5-78"><a href="#cb5-78" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-79"><a href="#cb5-79" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-80"><a href="#cb5-80" aria-hidden="true" tabindex="-1"></a><span class="in">Is it a single series?</span></span>
-<span id="cb5-81"><a href="#cb5-81" aria-hidden="true" tabindex="-1"></a><span class="in">├── Yes:</span></span>
-<span id="cb5-82"><a href="#cb5-82" aria-hidden="true" tabindex="-1"></a><span class="in">│   ├── Need interpretability + confidence intervals → SARIMA or state-space</span></span>
-<span id="cb5-83"><a href="#cb5-83" aria-hidden="true" tabindex="-1"></a><span class="in">│   ├── Need "something that works" quickly → Prophet</span></span>
-<span id="cb5-84"><a href="#cb5-84" aria-hidden="true" tabindex="-1"></a><span class="in">│   └── Financial return (volatility matters) → GARCH on top of ARIMA on mean</span></span>
-<span id="cb5-85"><a href="#cb5-85" aria-hidden="true" tabindex="-1"></a><span class="in">└── No (many related series):</span></span>
-<span id="cb5-86"><a href="#cb5-86" aria-hidden="true" tabindex="-1"></a><span class="in">    ├── &lt;100 series → Still try SARIMA per series, pool via hierarchical model</span></span>
-<span id="cb5-87"><a href="#cb5-87" aria-hidden="true" tabindex="-1"></a><span class="in">    ├── 100 – 10k series → N-BEATS or TFT</span></span>
-<span id="cb5-88"><a href="#cb5-88" aria-hidden="true" tabindex="-1"></a><span class="in">    └── &gt;10k series + want SOTA → PatchTST or foundation-model forecasters</span></span>
-<span id="cb5-89"><a href="#cb5-89" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-90"><a href="#cb5-90" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-91"><a href="#cb5-91" aria-hidden="true" tabindex="-1"></a><span class="fu">## LLM-based forecasters (bleeding edge, 2024+)</span></span>
-<span id="cb5-92"><a href="#cb5-92" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-93"><a href="#cb5-93" aria-hidden="true" tabindex="-1"></a>TimeGPT, Chronos (Amazon), Moirai (Salesforce), TimeLLM — pretrained foundation models for forecasting, zero-shot. Early results suggest they work surprisingly well on unfamiliar series. Still fragile for production.</span>
-<span id="cb5-94"><a href="#cb5-94" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-95"><a href="#cb5-95" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
-<span id="cb5-96"><a href="#cb5-96" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-97"><a href="#cb5-97" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 5 · Forecast evaluation</span><span class="co">](05-evaluation.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "4 · Modern methods"</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Prophet, N-BEATS, N-HiTS, TFT, PatchTST — and the stubborn evidence that classical methods still win a lot of the time"</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "The modern neural forecasting stack from Prophet through N-BEATS, N-HiTS, Temporal Fusion Transformer, and PatchTST — with an honest reading of the M4/M5 evidence on when deep methods actually beat classical baselines."</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Place Prophet, N-BEATS, N-HiTS, TFT, and PatchTST on a single family tree and explain the key inductive bias each one bakes in.</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Pick between a classical method (SARIMA, ETS, state-space UCM) and a deep forecaster based on sample size, series count, and covariate availability — without buying the marketing.</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Read the M4 and M5 competition evidence correctly: what deep methods won, what they lost, and what hybrid winners did.</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Set up a side-by-side benchmark in Python using <span class="in">`statsforecast`</span>, <span class="in">`prophet`</span>, <span class="in">`neuralforecast`</span>, and <span class="in">`darts`</span>.</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="fu">## The landscape as of late 2026</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>For a decade there was a simple story: classical methods (ARIMA, ETS, state-space) rule small datasets; neural methods rule large ones. The M4 competition (2018) partially confirmed this; the M5 competition (2020) complicated it. The post-2020 neural architectures (N-BEATS, N-HiTS, TFT, PatchTST) are genuinely better than their 2015–2018 predecessors, but they're still not uniformly better than well-tuned classical methods — especially on short series without rich covariates.</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>A useful way to read the space:</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Classical methods (SARIMA, ETS, UCM, GARCH)** — parametric, interpretable, honest intervals, no training needed per se. Shine on: single series with $&lt; 500$ observations, series with clear seasonal structure, situations where interpretable components matter.</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Prophet** — a shallow structural model with automatic changepoint detection. Shines on: business series with holidays and multiple seasonalities, as a first-pass baseline. Loses when the autocorrelation structure is non-trivial.</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deep univariate forecasters (N-BEATS, N-HiTS, PatchTST)** — learned feature extraction on sequences, trained across many related series. Shine on: panels of hundreds to tens of thousands of series with shared structure.</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Attention-based multivariate forecasters (TFT, Informer, Autoformer, TimesNet)** — handle known future covariates, static metadata, and quantile outputs. Shine on: forecasting with rich side information (retail, energy, traffic).</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Foundation forecasters (Chronos, Moirai, TimesFM, TimeGPT)** — pretrained on diverse time-series corpora, zero-shot or few-shot on new series. State as of 2025 is: competitive zero-shot with tuned classical baselines on many tasks, still behind task-specific models on the hardest benchmarks.</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="fu">## Prophet</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>Taylor &amp; Letham (2018) "Forecasting at scale" *The American Statistician* 72(1):37–45 — originally a Facebook internal tool for business forecasting, open-sourced in 2017. Model:</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>y_t = g(t) + s(t) + h(t) + \varepsilon_t,</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>with:</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$g(t)$: piecewise-linear or logistic-growth trend with automatically detected changepoints. Prior over changepoints is sparse (Laplace), so most are zero.</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$s(t)$: Fourier-series seasonalities (yearly, weekly, daily — any user-defined period), with the number of Fourier terms as a hyperparameter.</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$h(t)$: user-supplied holiday effects — categorical regressors.</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$\varepsilon_t$: i.i.d. Gaussian noise.</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>Fit via MAP or full HMC (Stan backend). The key strengths: fits in seconds, handles missing data and irregular sampling natively, exposes an interpretable decomposition, and the API is embarrassingly simple.</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> prophet <span class="im">import</span> Prophet</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> pd.DataFrame({<span class="st">"ds"</span>: timestamps, <span class="st">"y"</span>: values})</span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>m <span class="op">=</span> Prophet(</span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>    yearly_seasonality<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>    weekly_seasonality<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>    daily_seasonality<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>    changepoint_prior_scale<span class="op">=</span><span class="fl">0.05</span>,  <span class="co"># increase to allow more trend flexibility</span></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>    seasonality_mode<span class="op">=</span><span class="st">"additive"</span>,    <span class="co"># or "multiplicative"</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>m.add_country_holidays(country_name<span class="op">=</span><span class="st">"US"</span>)</span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>m.fit(df)</span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>future <span class="op">=</span> m.make_future_dataframe(periods<span class="op">=</span><span class="dv">90</span>)</span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>forecast <span class="op">=</span> m.predict(future)</span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>m.plot(forecast)</span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>m.plot_components(forecast)</span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>**When Prophet wins.** Business series with strong holiday effects, multiple overlapping seasonalities (weekly × yearly), piecewise-linear trends with occasional regime shifts, and the need to hand a stakeholder a decomposition plot. It's the right first baseline on an unfamiliar business series.</span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>**When Prophet loses.** The model has *no* short-term autocorrelation structure: conditional on trend + seasonality + holidays, residuals are assumed i.i.d. If your series has meaningful AR structure (most financial, demand, or sensor data), Prophet systematically leaves information on the table. Benchmarks like M4 and M5 confirm this: Prophet is roughly competitive with naive baselines on residual-autocorrelated series — i.e., worse than SARIMA or ETS on most of them. For an honest assessment, see the discussion in Hyndman's blog <span class="ot">&lt;https://robjhyndman.com/hyndsight/forecasting-forestry-prophet/&gt;</span> and the Makridakis et al. M5 overview below.</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a><span class="fu">## N-BEATS</span></span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>Oreshkin, Carpov, Chapados, Bengio (2020) "N-BEATS: Neural basis expansion analysis for interpretable time series forecasting" *ICLR*; arXiv:1905.10437. Fully-connected residual stack with no recurrence, no convolutions, no attention. Each *block* takes a lookback window of length $L$, predicts both a *backcast* (to be subtracted from the input) and a *forecast*. Stacks of blocks chain via residual connections:</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>\text{backcast}_i, \text{forecast}_i = \text{Block}_i(\text{residual}_{i-1})</span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>\text{residual}_i = \text{residual}_{i-1} - \text{backcast}_i</span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>Final forecast is $\sum_i \text{forecast}_i$. Two variants: *generic* basis (fully learned) and *interpretable* basis (blocks constrained to produce trend or seasonality components via fixed polynomial / Fourier bases).</span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>Won the M4 (2018) competition when evaluated post-hoc — the published N-BEATS is better than any of the pure methods the M4 competitors submitted, though the M4 winner (Smyl's ES-RNN) is a hybrid of ES and LSTM that N-BEATS only narrowly beats.</span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a>**Why it works.** No recurrence means highly parallel training. The residual structure gives each block a well-defined "slot" of the signal to explain. The interpretable variant gives a decomposition at the cost of some accuracy.</span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a><span class="fu">## N-HiTS</span></span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>Challu, Olivares, Oreshkin, Garza, Mergenthaler, Dubrawski (2023) "N-HiTS: Neural hierarchical interpolation for time series forecasting" *AAAI*; arXiv:2201.12886. Improves N-BEATS with three ideas:</span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Multi-rate signal processing.** Blocks operate at different pooling scales — high-frequency early, low-frequency late. Captures multi-scale structure explicitly.</span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Hierarchical interpolation.** Forecasts at coarser scales are interpolated to the output resolution, not learned at full resolution directly. Reduces parameters.</span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Expressivity ratio control.** Each block has a limited output dimensionality, forcing the hierarchy to actually distribute the signal across scales.</span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a>Outperforms N-BEATS on long-horizon forecasting benchmarks (ETT, Weather, Traffic, Electricity) with roughly 10× fewer parameters. The hierarchical / multi-rate inductive bias is the key — it's closer to the decomposition classical methods do explicitly.</span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a><span class="fu">## Temporal Fusion Transformer</span></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a>Lim, Arik, Loeff, Pfister (2021) "Temporal Fusion Transformers for interpretable multi-horizon time series forecasting" *IJF* 37:1748–1764; arXiv:1912.09363. The reference architecture for *covariate-rich* forecasting. Architecture:</span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Static covariate encoder (customer ID, store type, SKU category — things that don't change with time).</span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Variable selection networks that gate which time-varying covariates matter at each step.</span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>LSTM encoder on the past, LSTM decoder on the future.</span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Attention block on top of the LSTM outputs, interpretable via attention weights.</span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Quantile output heads (e.g., $0.1, 0.5, 0.9$), trained with pinball loss — forecasts are intervals, not just point predictions.</span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a>Handles **known future covariates** (promotions, holidays, scheduled events) cleanly — you feed them into the decoder as inputs. This is the usual reason to pick TFT over N-BEATS/N-HiTS: when you have a lot of context about the future that would be wasted in a pure univariate model.</span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a><span class="fu">## PatchTST</span></span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a>Nie, Nguyen, Sinthong, Kalagnanam (2023) "A time series is worth 64 words: Long-term forecasting with transformers" *ICLR*; arXiv:2211.14730. Takes the lessons of ViT (patching) and applies them to time series.</span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a>Two design choices:</span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Patching.** Split the input series of length $L$ into patches of length $P$ (e.g., $P = 16$), reducing sequence length by a factor of $P$. Transformers now attend over $L/P$ tokens instead of $L$. Dramatically cheaper and — surprisingly — more accurate.</span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Channel independence.** For multivariate series, apply the same transformer to each channel independently. The architecture learns per-channel representations; cross-channel information is fused only implicitly through shared parameters.</span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a>Channel independence contradicted a decade of "cross-channel attention is where the gains are" claims — and empirically, on standard long-horizon benchmarks, it wins. The paper attributes this to the fact that cross-channel attention on short sequences is prone to over-fitting to spurious correlations.</span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a>PatchTST sits near the top of the leaderboard on long-horizon multivariate forecasting benchmarks (ETT, Weather, Electricity, Traffic). But the gap to N-HiTS and even well-tuned DLinear (Zeng et al. 2023 "Are Transformers Effective for Time Series Forecasting?", arXiv:2205.13504) is often smaller than it looks.</span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a><span class="fu">## When deep methods win vs classical methods — the M4/M5 evidence</span></span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a>The Makridakis competitions are the only large-scale, blind-evaluation evidence on this question. M4 (Makridakis, Spiliotis, Assimakopoulos 2020 *IJF* 36(1):54–74) ran 100,000 series of varying frequency; M5 (Makridakis, Spiliotis, Assimakopoulos 2022 *IJF* 38(4):1325–1336) ran Walmart hierarchical retail data with ~42,000 series.</span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a>**M4 (2018).** The top 10 submissions were all hybrids of classical and neural methods. The pure-neural methods in M4 lost badly; the pure-classical methods were competitive but not winners. Smyl's ES-RNN (an ES model with an LSTM correction) won. N-BEATS, published after the competition, beat Smyl post-hoc — the first clean "pure neural beats everything" result at scale.</span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a>**M5 (2020).** Hierarchical retail demand with lots of covariates. Won by a gradient-boosting ensemble (LightGBM). Deep methods were in the mix but did not win the top prize. The accuracy competition was won by a single contributor who used LGBM with handcrafted features; the uncertainty competition was also won with gradient boosting.</span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a>**What this means.**</span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Deep forecasters uniformly beat classical ones only in the regime where you have **many related series with shared structure**. On a single short series, SARIMA or ETS is usually fine — and usually better than N-BEATS trained on that one series alone.</span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>When you have rich covariates, gradient boosting (LGBM, XGBoost) with feature engineering is often the strongest baseline — not a transformer. This is the uncomfortable M5 finding that the deep-forecasting literature tends to understate.</span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The M-competition winners are almost always ensembles. Averaging several models beats any single one.</span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Classical methods are extremely well-tuned baselines.** AutoARIMA and ETS run in seconds per series; <span class="in">`statsforecast`</span> lets you fit thousands of them in parallel. The bar for a deep method to be "better" is not just higher accuracy — it's enough higher to pay for the complexity.</span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a><span class="fu">## Benchmarking side-by-side</span></span>
+<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a>The modern Python ecosystem makes direct comparison easy — <span class="in">`statsforecast`</span> (Nixtla) for classical, <span class="in">`neuralforecast`</span> (also Nixtla) for deep, with a shared API. <span class="in">`darts`</span> (Unit8) wraps both plus Prophet.</span>
+<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsforecast <span class="im">import</span> StatsForecast</span>
+<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsforecast.models <span class="im">import</span> AutoARIMA, AutoETS, Naive, SeasonalNaive</span>
+<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> neuralforecast <span class="im">import</span> NeuralForecast</span>
+<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> neuralforecast.models <span class="im">import</span> NBEATS, NHITS, PatchTST</span>
+<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a><span class="co"># Dataframe with columns: ['unique_id', 'ds', 'y']</span></span>
+<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>train, test <span class="op">=</span> df[df.ds <span class="op">&lt;</span> cutoff], df[df.ds <span class="op">&gt;=</span> cutoff]</span>
+<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>horizon <span class="op">=</span> <span class="dv">24</span></span>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a><span class="co"># Classical — seconds for thousands of series</span></span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>sf <span class="op">=</span> StatsForecast(</span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>    models<span class="op">=</span>[AutoARIMA(season_length<span class="op">=</span><span class="dv">24</span>), AutoETS(season_length<span class="op">=</span><span class="dv">24</span>),</span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a>            SeasonalNaive(season_length<span class="op">=</span><span class="dv">24</span>), Naive()],</span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a>    freq<span class="op">=</span><span class="st">"H"</span>, n_jobs<span class="op">=-</span><span class="dv">1</span>,</span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a>sf.fit(train)</span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a>cls_forecasts <span class="op">=</span> sf.predict(h<span class="op">=</span>horizon)</span>
+<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a><span class="co"># Deep — minutes to hours</span></span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a>nf <span class="op">=</span> NeuralForecast(</span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a>    models<span class="op">=</span>[</span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>        NBEATS(h<span class="op">=</span>horizon, input_size<span class="op">=</span><span class="dv">4</span> <span class="op">*</span> horizon, max_steps<span class="op">=</span><span class="dv">1000</span>),</span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>        NHITS(h<span class="op">=</span>horizon, input_size<span class="op">=</span><span class="dv">4</span> <span class="op">*</span> horizon, max_steps<span class="op">=</span><span class="dv">1000</span>),</span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>        PatchTST(h<span class="op">=</span>horizon, input_size<span class="op">=</span><span class="dv">4</span> <span class="op">*</span> horizon, max_steps<span class="op">=</span><span class="dv">1000</span>),</span>
+<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a>    freq<span class="op">=</span><span class="st">"H"</span>,</span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a>nf.fit(train)</span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>deep_forecasts <span class="op">=</span> nf.predict()</span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a>Then score both forecast sets against <span class="in">`test`</span> using scale-free metrics (MASE, sMAPE) from the next lecture, and look at per-series performance — not just the global average. The deep methods often win on average while losing on a long tail of easy series where SARIMA already saturates.</span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a><span class="fu">## Foundation forecasters</span></span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>As of late 2025–2026, several pretrained "forecasting foundation models" are available:</span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Chronos** (Ansari et al. 2024, arXiv:2403.07815, Amazon). Tokenises time series into a vocabulary and trains a T5-style encoder-decoder. Zero-shot forecasting competitive with task-specific models on many series.</span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Moirai** (Woo et al. 2024, arXiv:2402.02592, Salesforce). Universal time-series transformer with masked encoding.</span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**TimesFM** (Das et al. 2024, arXiv:2310.10688, Google). Decoder-only transformer, patch-based.</span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**TimeGPT** (Garza et al. 2023, Nixtla). Commercial, closed weights.</span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>Early benchmarks suggest these models are competitive zero-shot with tuned classical baselines on many tasks but still behind task-specific models on the hardest benchmarks. They are not yet a replacement for domain-specific modelling — but they *are* a plausible first-pass baseline that costs an API call or a small download, with no training.</span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>**Where foundation forecasters help:** cold-start forecasting on a new series where you don't have time to fit a per-series model, or exploratory analysis across many disparate series.</span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>**Where they don't help:** series with strong domain-specific structure (financial returns, high-frequency sensor data, regime-switching), series requiring exogenous covariates (foundation models mostly don't condition on exogenous inputs yet), or situations where you need calibrated uncertainty (point forecasts are usable, quantiles are more variable).</span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No free lunch is real.** Benchmarks reporting "SOTA" long-horizon forecasting are sensitive to the choice of lookback window, the specific metric, and the subset of ETT/Weather/Traffic/Electricity datasets used. Zeng et al. (2023, arXiv:2205.13504) showed that a *single-layer linear model* (DLinear) beats most pre-2022 transformer-based forecasters on the standard long-horizon benchmarks. Several of those benchmarks are now considered saturated or borderline-broken.</span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Compute cost.** Training N-BEATS/NHITS/PatchTST on a panel of 10,000 series on a GPU takes 15–60 minutes; refitting daily is doable. AutoARIMA on the same panel in <span class="in">`statsforecast`</span> is 2–10 minutes on CPU. Factor the cost into the decision.</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Uncertainty is harder than point accuracy.** Most deep forecasters produce point forecasts and add prediction intervals via quantile heads or MC dropout as an afterthought. Calibration (Lecture 5) of these intervals is typically worse than classical methods' built-in intervals. If intervals matter to your business, test them.</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leaderboards ≠ production.** The ETT / Traffic / Electricity benchmarks have been iterated on for years; many papers overfit to them implicitly. Real production forecasting problems rarely look like these benchmarks — they have more missing data, more structural breaks, more covariates, and more business constraints (unit conversions, non-negativity, integer outputs).</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hyndman, Rob J. &amp; George Athanasopoulos.** *Forecasting: Principles and Practice* (3rd ed.). OTexts, 2021. Free at <span class="ot">&lt;https://otexts.com/fpp3/&gt;</span>. The standard reference for classical methods with runnable R code; Python port at <span class="ot">&lt;https://otexts.com/fpppy/&gt;</span>.</span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Taylor, Sean J. &amp; Benjamin Letham.** "Forecasting at scale." *The American Statistician* 72(1):37–45, 2018. The Prophet paper.</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Oreshkin, B. N., Carpov, D., Chapados, N. &amp; Bengio, Y.** "N-BEATS: Neural basis expansion analysis for interpretable time series forecasting." *ICLR* 2020. arXiv:1905.10437.</span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Challu, C., Olivares, K. G., Oreshkin, B. N. et al.** "N-HiTS: Neural hierarchical interpolation for time series forecasting." *AAAI* 2023. arXiv:2201.12886.</span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lim, B., Arik, S. O., Loeff, N. &amp; Pfister, T.** "Temporal Fusion Transformers for interpretable multi-horizon time series forecasting." *IJF* 37(4):1748–1764, 2021. arXiv:1912.09363.</span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Nie, Y., Nguyen, N. H., Sinthong, P. &amp; Kalagnanam, J.** "A time series is worth 64 words: Long-term forecasting with transformers." *ICLR* 2023. arXiv:2211.14730. The PatchTST paper.</span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Zeng, A., Chen, M., Zhang, L. &amp; Xu, Q.** "Are Transformers effective for time series forecasting?" *AAAI* 2023. arXiv:2205.13504. The uncomfortable result that a linear baseline beats many transformers.</span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Makridakis, S., Spiliotis, E. &amp; Assimakopoulos, V.** "The M4 competition: 100,000 time series and 61 forecasting methods." *IJF* 36(1):54–74, 2020.</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Makridakis, S., Spiliotis, E. &amp; Assimakopoulos, V.** "The M5 accuracy competition: Results, findings and conclusions." *IJF* 38(4):1325–1336, 2022.</span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Smyl, Slawek.** "A hybrid method of exponential smoothing and recurrent neural networks for time series forecasting." *IJF* 36(1):75–85, 2020. The M4 winner.</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`statsforecast`** (Nixtla): &lt;https://github.com/Nixtla/statsforecast&gt;. **`neuralforecast`**: &lt;https://github.com/Nixtla/neuralforecast&gt;. **`darts`** (Unit8): <span class="ot">&lt;https://github.com/unit8co/darts&gt;</span>.</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 5 · Forecast evaluation</span><span class="co">](05-evaluation.qmd)</span> — walk-forward validation, MASE, prediction-interval coverage, and the backtesting pitfalls that make most published "results" overstate performance.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">
